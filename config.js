@@ -2,7 +2,7 @@
 // die komen alleen mee in uitnodigingslinks.
 window.VRIJMIBO_CONFIG = {
   siteUrl: "https://mikevandenhoek-beep.github.io/vrijmibo/",
-  apkVersion: 13,
+  apkVersion: 14,
   apkUrl: "https://mikevandenhoek-beep.github.io/vrijmibo/Vrijmibo.apk",
   firebase: {
     apiKey: "AIzaSyBo3A3EZAh2emEMoq8AUgnMzbRDNqw1OHw",

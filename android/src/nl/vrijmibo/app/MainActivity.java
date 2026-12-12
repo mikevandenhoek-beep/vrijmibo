@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String HOST = "mikevandenhoek-beep.github.io";
     static final String START = "https://" + HOST + "/vrijmibo/";
-    static final int SHELL_VERSION = 13;
+    static final int SHELL_VERSION = 14;
     static volatile boolean visible = false;
     WebView web;
 
@@ -89,6 +89,12 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Delen: target "wa" = gewone WhatsApp (anders Business, anders deelmenu), anders het deelmenu. */
+        @JavascriptInterface
+        public void share(final String text, final String target) {
+            runOnUiThread(new Runnable() { public void run() { doShare(text, target); }});
+        }
+
         @JavascriptInterface
         public void addToCalendar(String title, String location, String description, double begin, double end) {
             Intent i = new Intent(Intent.ACTION_INSERT)
@@ -102,7 +108,25 @@ public class MainActivity extends Activity {
         }
     }
 
+    void doShare(String text, String target) {
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+        if ("wa".equals(target)) {
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try { startActivity(new Intent(send).setPackage(pkg)); return; } catch (Exception e) { }
+            }
+        }
+        try { startActivity(Intent.createChooser(send, "Delen via")); } catch (Exception e) { }
+    }
+
     boolean external(Uri u) {
+        String host = u.getHost() == null ? "" : u.getHost();
+        if (host.equals("wa.me") || host.equals("api.whatsapp.com")) {
+            String t = u.getQueryParameter("text");
+            if (t != null && (u.getPath() == null || u.getPath().length() <= 1)) { doShare(t, "wa"); return true; }
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage(pkg)); return true; } catch (Exception e) { }
+            }
+        }
         String p = u.getPath() == null ? "" : u.getPath();
         if (HOST.equals(u.getHost()) && p.startsWith("/vrijmibo") && !p.endsWith(".apk")) return false;
         Intent i = new Intent(Intent.ACTION_VIEW, u);

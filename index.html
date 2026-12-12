@@ -334,7 +334,8 @@ textarea{min-height:90px}
   <div class="head"><h2 id="invT">Uitnodigen</h2><button class="btn ghost sm" id="invX">Sluiten</button></div>
   <p style="margin-top:0">Stuur deze link naar wie je wilt uitnodigen. Diegene vult zelf een naam in en staat dan in de groep. Doorsturen mag: de beheerder ziet via wie iemand binnenkwam.</p>
   <div style="display:grid;gap:10px">
-    <button class="btn big" data-share="1">Delen via WhatsApp e.d.</button>
+    <button class="btn big" data-share="1">Delen via WhatsApp</button>
+    <button class="btn ghost" data-shareany="1">Delen via andere app…</button>
     <button class="btn ghost" data-copy="1">Link kopiëren</button>
   </div>
   <div class="qr" id="invQr" role="img" aria-label="QR-code met de uitnodigingslink" style="margin-top:16px"></div>
@@ -459,15 +460,18 @@ function inviteUrl(){const me=M[uid];return siteUrl()+'?g='+encodeURIComponent(g
 function qrSvg(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}
 function openInvite(){$('invQr').innerHTML=qrSvg(inviteUrl());$('invS').classList.add('on')}
 const inviteText=()=>(M[uid]?.name||'Ik')+' nodigt je uit voor de borrelgroep "'+(S.name||'Vrijmibo')+'". Doe mee en zie wanneer en waar: '+inviteUrl();
-async function shareInvite(){
-  if(navigator.share&&!IS_APK){try{await navigator.share({title:S.name||'Vrijmibo',text:inviteText()});return}catch(e){if(e&&e.name==='AbortError')return}}
-  location.href='https://wa.me/?text='+encodeURIComponent(inviteText())}
+const NB=()=>window.VrijmiboAndroid&&window.VrijmiboAndroid.share?window.VrijmiboAndroid:null;
+function shareWa(t){const b=NB();if(b){b.share(t,'wa');return}location.href='https://wa.me/?text='+encodeURIComponent(t)}
+async function shareAny(t){const b=NB();if(b){b.share(t,'any');return}
+  if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);toast('Tekst gekopieerd, plak hem waar je wilt')}catch(e){prompt('Kopieer deze tekst',t)}}
+function shareInvite(){shareWa(inviteText())}
 async function copyInvite(){const u=inviteUrl();try{await navigator.clipboard.writeText(u);toast('Link gekopieerd')}catch(e){prompt('Kopieer deze link',u)}}
 function parseInvite(t){try{const u=new URL(String(t).trim(),location.href);const g=u.searchParams.get('g'),by=u.searchParams.get('by');
   if(g&&by&&/^[a-z0-9]{8,40}$/.test(g)&&/^[A-Za-z0-9]{6,64}$/.test(by))return{g,by,n:(u.searchParams.get('n')||'').slice(0,40)}}catch(e){}return null}
 
 let tellText='';
-async function shareText(t){if(navigator.share&&!IS_APK){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}location.href='https://wa.me/?text='+encodeURIComponent(t)}
+function shareText(t){shareWa(t)}
 function hostGone(ev,stillComing){const d=longDate(parse(ev.date));
   tellText='Helaas kan ik '+d+' niet hosten. '+(ev.host?nm(ev.host)+' is nu voorgesteld als host in de Vrijmibo-app, wil je dat bevestigen?':'Wie kan het overnemen? Tik in de app op "Ik wil deze keer hosten".');
   $('calT').textContent='Laat het de groep weten';
@@ -703,6 +707,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(ds.cal)addCal(ds.cal);
   else if(ds.invite)openInvite();
   else if(ds.share)shareInvite();
+  else if(ds.shareany)shareAny(inviteText());
   else if(ds.copy)copyInvite();
   else if(ds.ed){if(isAdmin())openEv(ds.ed)}
   else if(ds.up||ds.dn){const ms=members();const i=ms.findIndex(m=>m.id===(ds.up||ds.dn));const j=ds.up?i-1:i+1;if(j<0||j>=ms.length)return;
