@@ -45,8 +45,20 @@ a{color:inherit}
  padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 0;border-bottom:1px solid var(--gold)}
 .top h1{font-size:30px;font-style:italic;font-weight:500;margin-right:auto;color:#f3ecdc}
 .top h1::after{content:"";display:block;width:34px;height:1px;background:var(--gold);margin-top:6px}
-.tabs{display:flex;gap:2px;flex-wrap:wrap;width:100%}
-.tabs a{color:#cfc6b2;text-decoration:none;font-weight:500;font-size:15px;padding:12px 12px 13px;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+.tabs{display:flex;width:100%;margin-top:4px}
+.tabs a{position:relative;flex:1;color:#bfb6a2;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px;min-height:52px;border-bottom:2px solid transparent}
+.tabs .tl{font-size:11px;font-weight:500;letter-spacing:.02em}
+.tabs .dot{position:absolute;top:6px;left:calc(50% + 8px);margin:0;border:2px solid var(--em)}
+.gbtn{background:none;border:0;padding:0;margin-right:auto;display:flex;align-items:center;gap:8px;color:inherit;text-align:left;min-height:44px;cursor:pointer}
+.gbtn h1{margin-right:0}
+.car{color:var(--gold);font-size:16px}
+.me{display:flex;align-items:center;gap:8px;color:#f3ecdc;text-decoration:none;font-weight:500;font-size:14px;max-width:45%}
+.me span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .av{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold)}
+.me[aria-current] .av{background:var(--gold);color:var(--em)}
+.me[hidden]{display:none}
+.glist{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.glist button{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center}
 .tabs[hidden],.tabs a[hidden]{display:none}
 .tabs a[aria-current]{color:#f3ecdc;border-bottom-color:var(--gold)}
 .gsel{min-height:38px;border-radius:999px;border:1px solid rgba(210,176,106,.6);background:transparent;color:#f3ecdc;font-weight:500;padding:0 12px;max-width:220px}
@@ -128,10 +140,11 @@ textarea{min-height:90px}
 .bub .tm{font-size:11px;opacity:.6;margin-left:8px}
 .chatF{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0453a;margin-left:6px;vertical-align:middle}
+.dot[hidden]{display:none}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:11;background:var(--em);color:#f3ecdc;border:1px solid var(--gold);border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:94vw}
 .upd .btn{background:var(--gold);border-color:var(--gold);color:#16211d}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.row{grid-template-columns:64px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:30px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tabs a{padding:10px 8px 11px;font-size:14px;white-space:nowrap;flex:none}}
+@media(max-width:600px){.row{grid-template-columns:64px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:30px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}.tabs .tl{font-size:10.5px}}
 @media(prefers-reduced-motion:no-preference){.coaster{animation:rise .6s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(10px);opacity:0}}}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
@@ -166,10 +179,10 @@ textarea{min-height:90px}
 </head>
 <body>
 <header class="top">
-  <h1 id="gTitle">Vrijmibo</h1>
-  <select id="gSel" class="gsel" aria-label="Kies groep" hidden></select>
+  <button class="gbtn" id="gBtn" aria-haspopup="dialog"><h1 id="gTitle">Vrijmibo</h1><span class="car" id="gCar" hidden>▾</span></button>
+  <a href="#mijn" class="me" id="meBtn" hidden aria-label="Mijn VrijMiBo"><span class="av"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-4 3.8-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span><span id="meName">Mijn VrijMiBo</span></a>
   <nav class="tabs" aria-label="Onderdelen" id="tabs" hidden>
-    <a href="#borrel">Volgende</a><a href="#agenda">Agenda</a><a href="#groep">Groep</a><a href="#chat" id="tabChat">Chat</a><a href="#kosten">Kosten</a><a href="#mijn">Mijn VrijMiBo</a><a href="#instellingen" id="tabSet" hidden>Instellingen</a>
+    <a href="#borrel" aria-label="Borrel"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h11l-1.2 6.2a4.4 4.4 0 0 1-8.6 0z"/><path d="M12 13.6V20M8 21h8"/></svg><span class="tl">Borrel</span><span class="dot" hidden></span></a><a href="#agenda" aria-label="Agenda"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="tl">Agenda</span><span class="dot" hidden></span></a><a href="#groep" aria-label="Groep"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 20c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.5 14.8c2.4.2 4 1.8 4.5 4.6"/></svg><span class="tl">Groep</span><span class="dot" hidden></span></a><a href="#chat" id="tabChat" aria-label="Chat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8 8 0 0 1-11.7 7.1L3.5 20.5l1.4-4.6A8 8 0 1 1 20.5 12z"/></svg><span class="tl">Chat</span><span class="dot" hidden></span></a><a href="#kosten" aria-label="Kosten"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 6.6A6.5 6.5 0 1 0 17.5 17.4"/><path d="M4 10.2h9.5M4 13.8h9.5"/></svg><span class="tl">Kosten</span><span class="dot" hidden></span></a><a href="#instellingen" id="tabSet" hidden aria-label="Instellingen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tl">Instellingen</span><span class="dot" hidden></span></a>
   </nav>
 </header>
 
@@ -329,6 +342,12 @@ textarea{min-height:90px}
 <div class="sheet tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourT"><div class="in">
   <div class="num" id="tourN"></div><h3 id="tourT"></h3><p id="tourP"></p><div class="tdots" id="tourD"></div>
   <div class="tbtns"><button class="btn ghost" id="tourSkip">Overslaan</button><button class="btn" id="tourNext">Volgende</button></div>
+</div></div>
+<div class="sheet" id="gS" role="dialog" aria-modal="true" aria-labelledby="gST"><div class="in">
+  <div class="head"><h3 id="gST" style="margin:0">Mijn groepen</h3><button class="btn ghost sm" id="gSX">Sluiten</button></div>
+  <ul class="glist" id="gList"></ul>
+  <button class="btn big" id="gAdd">+ Groep toevoegen</button>
+  <p class="muted small" style="margin:10px 0 0">Start een nieuwe groep of plak een uitnodigingslink die je hebt gekregen.</p>
 </div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in">
   <div class="head"><h2 id="shT">Borrel bewerken</h2><button class="btn ghost sm" id="shX">Sluiten</button></div>
@@ -572,7 +591,7 @@ function renderChips(){$('chatChips').innerHTML=chatChannels().map(c=>`<button c
 function seenChat(){if(!gid)return;const l=chMsgs(chatEv).pop();ls.set(chSeenKey(chatEv),String(l?l.t:Date.now()));
   if(!chatChannels().some(chUnread)){const last=CH.length?CH[CH.length-1].t:0;ls.set(chatSeenKey(),String(last||Date.now()))}renderChatDot()}
 function pendingHost(){if(!gid||!ready())return 0;const e=upcoming().find(e=>!e.cx);return e&&e.host===uid&&!e.ok?1:0}
-function renderDots(){const ph=pendingHost();const a=document.querySelector('.tabs a[href="#borrel"]');a.innerHTML='Volgende'+(ph?'<span class="dot" aria-label="host bevestigen"></span>':'');
+function renderDots(){const ph=pendingHost();document.querySelector('.tabs a[href="#borrel"] .dot').hidden=!ph;
   const unread=chatChannels().some(c=>chUnread(c)&&!(c===chatEv&&location.hash==='#chat'))?1:0;
   const n=ph+unread;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}
   syncNative()}
@@ -581,7 +600,7 @@ function syncNative(){const b=window.VrijmiboAndroid;if(!b||!b.setSync||!authRef
   const seen={};for(const g of groups)seen[g.id]=+(ls.get('vrijmibo.seen.'+g.id)||0);
   const data=JSON.stringify({apiKey:CFG.firebase.apiKey,projectId:CFG.firebase.projectId,uid,refreshToken:authRef.currentUser.refreshToken,groups,seen});
   if(data===lastSync)return;lastSync=data;try{b.setSync(data)}catch(e){}}
-function renderChatDot(){const unread=chatChannels().some(c=>chUnread(c)&&!(c===chatEv&&location.hash==='#chat'));renderChips();$('tabChat').innerHTML='Chat'+(unread?'<span class="dot" aria-label="nieuwe berichten"></span>':'');renderDots()}
+function renderChatDot(){const unread=chatChannels().some(c=>chUnread(c)&&!(c===chatEv&&location.hash==='#chat'));renderChips();$('tabChat').querySelector('.dot').hidden=!unread;renderDots()}
 function renderChat(){const box=$('msgs');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
   const list=chMsgs(chatEv);$('chatIn').placeholder=chatEv?'Bericht over de '+evLabel(chatEv).toLowerCase():'Typ een bericht';
   box.innerHTML=list.length?list.map(m=>{const d=m.t?new Date(m.t):null;const tm=d?(ymd(d)===ymd(new Date())?pad(d.getHours())+':'+pad(d.getMinutes()):d.getDate()+' '+MON[d.getMonth()]):'';
@@ -595,17 +614,17 @@ function showUpdate(text,label,fn){if($('upd'))return;const d=document.createEle
 function checkShell(){try{const v=window.VrijmiboAndroid&&window.VrijmiboAndroid.version?+window.VrijmiboAndroid.version():0;
   if(v&&CFG.apkVersion&&v<CFG.apkVersion&&CFG.apkUrl)showUpdate('Nieuwe versie van de app beschikbaar','Updaten',()=>{location.href=CFG.apkUrl})}catch(e){}}
 // ---- weergave ----
-function renderGSel(){const sel=$('gSel');const inApp=!!gid&&$('tabs').hidden===false;
-  sel.hidden=!(inApp&&groups.length>1);
-  sel.innerHTML=groups.map(g=>`<option value="${esc(g.id)}"${g.id===gid?' selected':''}>${esc(g.name)}</option>`).join('');
-  $('gTitle').textContent=inApp&&groups.length<=1&&G?(S.name||'Vrijmibo'):'Vrijmibo'}
+function renderGSel(){const inApp=!!gid&&$('tabs').hidden===false;
+  $('gTitle').textContent=inApp&&G?(S.name||'Vrijmibo'):'Vrijmibo';$('gCar').hidden=!inApp;$('meBtn').hidden=!inApp;
+  $('meName').textContent=M[uid]?.name||'Mijn VrijMiBo';$('meBtn').toggleAttribute('aria-current',location.hash==='#mijn');
+  $('gList').innerHTML=groups.map(g=>`<li><button class="btn ${g.id===gid?'':'ghost'}" data-open="${esc(g.id)}"><span>${esc(g.name)}</span><span>${g.id===gid?'✓':'›'}</span></button></li>`).join('')}
 function ready(){return loaded.g&&loaded.m&&loaded.e&&loaded.a}
 function renderNext(){
   const c=$('coaster'),act=$('actions');if(!ready())return;
   const nx=upcoming().find(e=>!e.cx);const ev=(curEv&&upcoming().find(e=>e.key===curEv&&!e.cx))||nx;$("evSel").hidden=ev.key===nx.key;const d=parse(ev.date);const ppl=coming(ev);const out=isOut(ev.key,uid);
   c.innerHTML=`<div class="k">${ev.date===ymd(new Date())?'Vandaag!':esc(ev.title)}</div><div class="d disp">${esc(longDate(d))}</div>
    <div class="w">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div><div class="h">Host: ${esc(hostTxt(ev))}</div>
-   ${ev.host===uid?`<div class="cnt">${persons(ev)} personen komen</div>`:''}`;
+   ${ev.host===uid?`<div class="cnt">${persons(ev)} ${persons(ev)===1?"persoon komt":"personen komen"}</div>`:''}`;
   act.innerHTML=`<div class="status ${out?'outs':'in'}">${out?'Je bent afgemeld':'Je bent aangemeld'}${ev.host===uid?' en jij bent de host':''}</div>
    ${ev.host===uid&&!ev.ok?`<div class="note" style="margin:0"><b>Jij bent voorgesteld als host${ev.instead?', omdat '+esc(nm(ev.instead))+' niet kan':''}.</b> Bevestig je het?</div>`:''}
    ${!ev.host?`<div class="note" style="margin:0">Er is nog geen host. Kun jij?</div>`:''}
@@ -702,7 +721,9 @@ async function showJoin(inv){
     $('jName').textContent=s.data().name||'Vrijmibo'}catch(e){$('jName').textContent='Uitnodiging kon niet worden geladen'}}
 
 // ---- events ----
-$('gSel').addEventListener('change',e=>openGroup(e.target.value));
+$('gBtn').addEventListener('click',()=>{if(!gid||$('tabs').hidden)return;renderGSel();$('gS').classList.add('on')});
+$('gSX').addEventListener('click',()=>$('gS').classList.remove('on'));$('gS').addEventListener('click',e=>{if(e.target.id==='gS')$('gS').classList.remove('on')});
+$('gAdd').addEventListener('click',()=>{$('gS').classList.remove('on');startScreen()});
 $('toStart').addEventListener('click',()=>startScreen());
 $('backApp').addEventListener('click',()=>openGroup(ls.get('vrijmibo.cur')||groups[0].id));
 $('newG').addEventListener('submit',async e=>{e.preventDefault();const name=$('ngName').value.trim(),me=$('ngMe').value.trim();if(!name||!me||!uid)return;
@@ -749,7 +770,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(ds.tellchat){if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:tellText,at:F.serverTimestamp()}))){$('calS').classList.remove('on');toast('Gezet in de chat')}}
   else if(ds.cnt){const k=ds.k,n=Math.max(1,Math.min(20,cnt(k,uid)+(+ds.cnt)));const ref=gp('absences/'+k+'__'+uid);
     await w(()=>n===sizeOf(uid)?F.deleteDoc(ref):F.setDoc(ref,{ev:k,m:uid,out:false,n}))}
-  else if(ds.open){openGroup(ds.open);location.hash='#borrel'}
+  else if(ds.open){$('gS').classList.remove('on');if(ds.open!==gid)openGroup(ds.open);location.hash='#borrel'}
   else if(ds.calk)openCal(ds.calk);
   else if(ds.cal)addCal(ds.cal);
   else if(ds.invite)openInvite();
