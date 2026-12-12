@@ -188,6 +188,7 @@ textarea{min-height:90px}
 
 <main class="wrap">
   <div id="msg" class="note" hidden></div>
+  <div class="note" id="andTip" hidden><b>Tip:</b> zet Vrijmibo als app op je telefoon: <a href="Vrijmibo.apk" class="apkL"><b>download de app</b></a>, open het bestand en sta installeren toe. Of kies in Chrome ⋮ → Toevoegen aan startscherm. <button class="btn ghost sm" id="andX" style="margin-left:6px">Later</button></div>
   <div class="note" id="iosTip" hidden><b>Tip:</b> tik onderaan op het deel-icoon en kies <b>Zet op beginscherm</b>. Dan staat Vrijmibo als app op je telefoon. <button class="btn ghost sm" id="iosX" style="margin-left:6px">Begrepen</button></div>
 
   <section id="v-laden" class="view on"><p class="muted">Even laden…</p></section>
@@ -228,6 +229,7 @@ textarea{min-height:90px}
     <div class="start">
       <div class="coaster" style="max-width:340px"><div class="k" id="jBy">Uitnodiging</div><div class="d disp" id="jName" style="font-size:clamp(26px,6vw,36px)">…</div><div class="w">Doe je mee?</div></div>
       <form class="grid panel" id="joinF">
+        <div class="about" id="joinHow" style="margin-bottom:4px"></div>
         <div class="about"><b>Wat is Vrijmibo?</b> Een vaste borrel met je eigen groep. De app plant de data, kiest om de beurt een host en houdt bij wie wat betaalt. Je bent standaard aangemeld: alleen als je niet kunt, meld je je af.</div>
         <label>Jouw naam<input id="jMe" maxlength="40" placeholder="Zoals de anderen je kennen" required><small>Kom je met je gezin? Eén aanmelding is genoeg; vul hieronder het aantal in.</small></label>
         <label>Met hoeveel personen kom je meestal?<input id="jSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
@@ -295,6 +297,12 @@ textarea{min-height:90px}
       <button class="btn ghost" id="howBtn">Hoe werkt het?</button>
       <button class="btn ghost" id="toStart">Andere groep starten of openen</button>
       <button class="btn ghost" id="leave">Groep verlaten</button>
+    </div>
+    <div class="panel" style="max-width:640px;margin-top:20px">
+      <h3>App op je telefoon</h3>
+      <p style="margin:0"><b>iPhone:</b> open de uitnodigingslink in <b>Safari</b>, vul je naam in en tik op <b>Ik doe mee</b>. Tik daarna onderaan op het deel-icoon (vierkantje met pijl) en kies <b>Zet op beginscherm</b>.<br><br>
+<b>Samsung en andere Android:</b> open de link in <b>Chrome</b>, vul je naam in en tik op <b>Ik doe mee</b>. Installeer daarna de <a href="Vrijmibo.apk" class="apkL">Vrijmibo-app</a>: open het gedownloade bestand en sta "installeren uit deze bron" toe. Wil je geen app installeren? Kies dan in Chrome ⋮ → <b>Toevoegen aan startscherm</b>.</p>
+      <p class="muted small" style="margin:12px 0 0">De app werkt zichzelf bij. Komt er een nieuwe versie, dan zie je vanzelf een melding "Nieuwe versie beschikbaar".</p>
     </div>
     <div class="panel" style="max-width:640px;margin-top:20px">
       <h3>Mijn groepen</h3>
@@ -677,6 +685,7 @@ function tourList(){const c=[
   ['Kun je niet?','Tik bij de borrel op Afmelden. Met − en + geef je aan met hoeveel personen je komt, bijvoorbeeld met je hele gezin.'],
   ['De host rouleert','Ben jij aan de beurt, dan zie je een rode stip en bevestig je het. Kun je niet, dan schuift het door naar de volgende. Je mag ook zelf vaker hosten.'],
   ['Eten, kosten en chat','De host regelt eten, drinken en snacks. Geef aan of je mee-eet. Heb je iets betaald, zet het bij de borrel; onder Kosten zie je wie wat krijgt en de beheerder verrekent af en toe. Elke borrel heeft een eigen chat.']];
+  c.push(['Meldingen en updates',(IS_APK?'Komt er een nieuw chatbericht, dan krijg je een melding en een rode stip op het app-icoon (ongeveer elk kwartier gecontroleerd).':'In de app zie je een rode stip bij nieuwe berichten of als je host moet bevestigen. Met de Android-app krijg je ook meldingen als de app dicht is.')+' Een borrel zet je met "In mijn agenda" in je eigen agenda. De app werkt zichzelf bij.']);
   if(isAdmin())c.push(['Jij bent beheerder','Jij kunt de planning wijzigen, borrels afzeggen of toevoegen, mensen verwijderen en de kosten verrekenen. Nodig je groep uit via Groep → Uitnodigen; wie jij uitnodigt kan zelf ook weer mensen uitnodigen.']);
   return c}
 function showTour(after){tourCards=tourList();tourI=0;tourAfter=after||null;drawTour();$('tour').classList.add('on')}
@@ -716,7 +725,7 @@ function startScreen(){prefill();show('start');if(!$('ngStart').value)$('ngStart
 
 async function showJoin(inv){
   if(groups.some(g=>g.id===inv.g)){openGroup(inv.g);toast('Je zit al in deze groep');return}
-  pendingJoin=inv;prefill();show('join');$('jBy').textContent=inv.n?inv.n+' nodigt je uit':'Je bent uitgenodigd';$('jName').textContent='…';
+  pendingJoin=inv;prefill();show('join');$('andTip').hidden=true;$('iosTip').hidden=true;$('jBy').textContent=inv.n?inv.n+' nodigt je uit':'Je bent uitgenodigd';$('jName').textContent='…';
   try{const s=await F.getDoc(F.doc(fs,'vgroups/'+inv.g));if(!s.exists()){$('jName').textContent='Deze uitnodiging werkt niet meer';return}
     $('jName').textContent=s.data().name||'Vrijmibo'}catch(e){$('jName').textContent='Uitnodiging kon niet worden geladen'}}
 
@@ -825,7 +834,13 @@ $('evF').addEventListener('submit',async e=>{e.preventDefault();const isR=editKe
 {const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
  if(ios&&!standalone&&ls.get('vrijmibo.iosTip')!=='1')$('iosTip').hidden=false;
- $('iosX').addEventListener('click',()=>{$('iosTip').hidden=true;ls.set('vrijmibo.iosTip','1')})}
+ $('iosX').addEventListener('click',()=>{$('iosTip').hidden=true;ls.set('vrijmibo.iosTip','1')});
+ const and=/Android/i.test(navigator.userAgent);
+ if(and&&!standalone&&!IS_APK&&ls.get('vrijmibo.andTip')!=='1')$('andTip').hidden=false;
+ $('andX').addEventListener('click',()=>{$('andTip').hidden=true;ls.set('vrijmibo.andTip','1')});
+ if(CFG.apkUrl)document.querySelectorAll('.apkL').forEach(a=>a.href=CFG.apkUrl);
+ $('joinHow').innerHTML=IS_APK||standalone?'':ios?'<b>Op je iPhone:</b> vul je naam in en tik op <b>Ik doe mee</b>. Tik daarna onderaan op het deel-icoon en kies <b>Zet op beginscherm</b>; dan staat Vrijmibo als app op je telefoon.':and?'<b>Op je Android/Samsung:</b> vul je naam in en tik op <b>Ik doe mee</b>. Daarna kun je de <a href="'+esc(CFG.apkUrl||'Vrijmibo.apk')+'">Vrijmibo-app</a> installeren (bestand openen, "installeren uit deze bron" toestaan) of in Chrome ⋮ → Toevoegen aan startscherm kiezen.':'';
+ $('joinHow').hidden=!$('joinHow').innerHTML}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.host!=='appassets.androidplatform.net'){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg=>{setInterval(()=>reg.update().catch(()=>{}),30*60*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate('Nieuwe versie beschikbaar','Vernieuwen',()=>location.reload())})}
