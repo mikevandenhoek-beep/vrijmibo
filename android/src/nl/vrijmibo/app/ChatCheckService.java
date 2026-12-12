@@ -31,18 +31,22 @@ import org.json.JSONObject;
  */
 public class ChatCheckService extends JobService {
     static final int JOB_ID = 4711;
+    /** Elke 30 minuten (Android bundelt dit met andere apps en slaat het over in diepe slaap). */
+    static final long INTERVAL = 30 * 60 * 1000L;
     static final String PREFS = "vrijmibo";
     static final String CHANNEL = "chat";
 
     static void schedule(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
-        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == JOB_ID) return;
-        JobInfo info = new JobInfo.Builder(JOB_ID, new ComponentName(c, ChatCheckService.class))
-            .setPeriodic(15 * 60 * 1000L)
+        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == JOB_ID && j.getIntervalMillis() == INTERVAL) return;
+        JobInfo.Builder jb = new JobInfo.Builder(JOB_ID, new ComponentName(c, ChatCheckService.class))
+            .setPeriodic(INTERVAL)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setPersisted(true)
-            .build();
+            .setPersisted(true);
+        // Android 8+: niet draaien als de batterij bijna leeg is.
+        try { JobInfo.Builder.class.getMethod("setRequiresBatteryNotLow", boolean.class).invoke(jb, true); } catch (Exception e) { }
+        JobInfo info = jb.build();
         try { js.schedule(info); } catch (Exception e) { }
     }
 
@@ -58,6 +62,9 @@ public class ChatCheckService extends JobService {
 
     static void check(Context c) throws Exception {
         if (MainActivity.visible) return;
+        // 's Nachts (23:00-07:00) niets doen.
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (hour >= 23 || hour < 7) return;
         SharedPreferences sp = c.getSharedPreferences(PREFS, MODE_PRIVATE);
         String raw = sp.getString("sync", null);
         if (raw == null) return;
@@ -65,11 +72,18 @@ public class ChatCheckService extends JobService {
         String key = cfg.getString("apiKey"), project = cfg.getString("projectId"), me = cfg.optString("uid");
         String refresh = sp.getString("refreshToken", cfg.optString("refreshToken"));
         if (refresh.length() == 0) return;
-        JSONObject tok = new JSONObject(http("https://securetoken.googleapis.com/v1/token?key=" + key,
-            "application/x-www-form-urlencoded",
-            "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refresh, "UTF-8"), null));
-        String idToken = tok.getString("id_token");
-        if (tok.has("refresh_token")) sp.edit().putString("refreshToken", tok.getString("refresh_token")).apply();
+        // Toegangssleutel hergebruiken zolang hij geldig is (1 uur), dat scheelt een verbinding per keer.
+        String idToken = sp.getString("idToken", "");
+        if (idToken.length() == 0 || System.currentTimeMillis() > sp.getLong("idTokenExp", 0)) {
+            JSONObject tok = new JSONObject(http("https://securetoken.googleapis.com/v1/token?key=" + key,
+                "application/x-www-form-urlencoded",
+                "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refresh, "UTF-8"), null));
+            idToken = tok.getString("id_token");
+            long exp = System.currentTimeMillis() + (tok.optLong("expires_in", 3600) - 300) * 1000L;
+            SharedPreferences.Editor ed = sp.edit().putString("idToken", idToken).putLong("idTokenExp", exp);
+            if (tok.has("refresh_token")) ed.putString("refreshToken", tok.getString("refresh_token"));
+            ed.apply();
+        }
         JSONArray groups = cfg.optJSONArray("groups");
         JSONObject seen = cfg.optJSONObject("seen");
         if (groups == null) return;

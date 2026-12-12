@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String HOST = "mikevandenhoek-beep.github.io";
     static final String START = "https://" + HOST + "/vrijmibo/";
-    static final int SHELL_VERSION = 15;
+    static final int SHELL_VERSION = 16;
     static volatile boolean visible = false;
     WebView web;
 
@@ -56,11 +56,16 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         visible = true;
+        if (web != null) { web.resumeTimers(); web.onResume(); }
         // App open = alles gezien: meldingen (en daarmee de stip op het icoon) weghalen.
         try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancelAll(); } catch (Exception e) { }
     }
 
-    @Override protected void onPause() { super.onPause(); visible = false; }
+    @Override protected void onPause() {
+        super.onPause(); visible = false;
+        // Batterij: webpagina stilleggen als de app niet in beeld is.
+        if (web != null) { web.onPause(); web.pauseTimers(); }
+    }
 
     void offline(WebView v) {
         v.loadData("<html><body style='font-family:sans-serif;padding:32px;background:#f6f2ea;color:#1d2a24'>"
@@ -79,7 +84,8 @@ public class MainActivity extends Activity {
         public void setSync(String json) {
             android.content.SharedPreferences sp = getSharedPreferences(ChatCheckService.PREFS, MODE_PRIVATE);
             boolean first = !sp.contains("sync");
-            sp.edit().putString("sync", json).remove("refreshToken").apply();
+            if (json.equals(sp.getString("sync", null))) return;
+            sp.edit().putString("sync", json).remove("refreshToken").remove("idToken").apply();
             ChatCheckService.schedule(MainActivity.this);
             if (first && Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {

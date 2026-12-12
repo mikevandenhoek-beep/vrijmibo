@@ -390,7 +390,6 @@ textarea{min-height:90px}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="firebase.js"></script>
-<script src="qrcode.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -499,7 +498,8 @@ function addCal(kind){const ev=calEv;if(!ev)return;
 function siteUrl(){if(CFG.siteUrl)return CFG.siteUrl;return location.origin+location.pathname}
 function inviteUrl(){const me=M[uid];return siteUrl()+'?g='+encodeURIComponent(gid)+'&by='+encodeURIComponent(uid)+(me?'&n='+encodeURIComponent(me.name):'')}
 function qrSvg(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}
-function openInvite(){if(!canInvite()){toast('Alleen de beheerder en wie door de beheerder is uitgenodigd kunnen uitnodigen');return}$('invQr').innerHTML=qrSvg(inviteUrl());$('invS').classList.add('on')}
+function openInvite(){if(!canInvite()){toast('Alleen de beheerder en wie door de beheerder is uitgenodigd kunnen uitnodigen');return}$('invS').classList.add('on');
+  if(window.qrcode)$('invQr').innerHTML=qrSvg(inviteUrl());else{const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=()=>{$('invQr').innerHTML=qrSvg(inviteUrl())};document.head.appendChild(sc)}}
 const inviteText=()=>(M[uid]?.name||'Ik')+' nodigt je uit voor de borrelgroep "'+(S.name||'Vrijmibo')+'". Doe mee en zie wanneer en waar: '+inviteUrl();
 const NB=()=>window.VrijmiboAndroid&&window.VrijmiboAndroid.share?window.VrijmiboAndroid:null;
 function shareWa(t){const b=NB();if(b){b.share(t,'wa');return}location.href='https://wa.me/?text='+encodeURIComponent(t)}
@@ -707,7 +707,7 @@ function maybeTour(){if(!gid||!G||!M[uid]||$('tour').classList.contains('on')||l
 
 // ---- groep openen ----
 function closeGroup(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];CH=[];P={};EAT=new Map();COSTS=[];curEv='';chatEv='';gid=null;G=null;M={};E={};A=new Map();loaded={}}
-function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
+function openGroup(id,resume){if(resume){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[]}else closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   const timer=setTimeout(()=>note('De planning laadt nog niet. Controleer je internetverbinding.'),10000);
   const done=k=>{loaded[k]=1;if(ready()){clearTimeout(timer);note('');setTimeout(maybeTour,300)}render()};
   const fail=e=>{clearTimeout(timer);if(e&&e.code==='permission-denied'){forgetGroup(id);closeGroup();note('Je bent niet (meer) lid van deze groep.');startScreen()}else note('De planning is nu niet bereikbaar.')};
@@ -721,7 +721,13 @@ function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/plans'),q=>{P={};q.docs.forEach(d=>P[d.id]=d.data());if(ready())renderNext()},()=>{}));
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/eats'),q=>{EAT=new Map(q.docs.map(d=>[d.id,d.data()]));if(ready())renderNext()},()=>{}));
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/costs'),q=>{COSTS=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderCosts()},()=>{}));
-  route()}
+  if(!resume)route()}
+// Batterij: geen live verbinding als de app niet in beeld is.
+let detached=false,detT=null;
+function detach(){if(!gid||detached)return;unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];detached=true}
+document.addEventListener('visibilitychange',()=>{clearTimeout(detT);
+  if(document.hidden){if(IS_APK)detach();else detT=setTimeout(detach,20000)}
+  else if(detached){detached=false;if(gid)openGroup(gid,true)}});
 function prefill(){const p=ls.json('vrijmibo.profile',null);if(!p)return;for(const[a,b,c]of[['ngMe','ngAddr','ngSize'],['jMe','jAddr','jSize']]){if(!$(a).value)$(a).value=p.name||'';if(!$(b).value)$(b).value=p.addr||'';$(c).value=p.size||1}}
 function startScreen(){prefill();show('start');if(!$('ngStart').value)$('ngStart').value=ymd(new Date());$('backApp').hidden=!groups.length}
 
@@ -844,7 +850,7 @@ $('evF').addEventListener('submit',async e=>{e.preventDefault();const isR=editKe
  $('joinHow').innerHTML=IS_APK||standalone?'':ios?'<b>Op je iPhone:</b> vul je naam in en tik op <b>Ik doe mee</b>. Tik daarna onderaan op het deel-icoon en kies <b>Zet op beginscherm</b>; dan staat Vrijmibo als app op je telefoon.':and?'<b>Op je Android/Samsung:</b> vul je naam in en tik op <b>Ik doe mee</b>. Daarna kun je de <a href="'+esc(CFG.apkUrl||'Vrijmibo.apk')+'">Vrijmibo-app</a> installeren (bestand openen, "installeren uit deze bron" toestaan) of in Chrome ⋮ → Toevoegen aan startscherm kiezen.':'';
  $('joinHow').hidden=!$('joinHow').innerHTML}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.host!=='appassets.androidplatform.net'){const had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').then(reg=>{setInterval(()=>reg.update().catch(()=>{}),30*60*1000)}).catch(()=>{});
+  navigator.serviceWorker.register('sw.js').then(reg=>{let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>30*60*1000){last=Date.now();reg.update().catch(()=>{})}})}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate('Nieuwe versie beschikbaar','Vernieuwen',()=>location.reload())})}
 checkShell();
 
