@@ -21,7 +21,14 @@ service cloud.firestore {
         allow delete: if isAdmin(g) || uid == request.auth.uid;
       }
       match /banned/{uid} { allow read, write: if isAdmin(g); }
-      match /events/{id} { allow read, write: if isMember(g); }
+      match /events/{id} {
+        allow read: if isMember(g);
+        allow delete: if isAdmin(g);
+        allow create: if isAdmin(g) || (isMember(g)
+          && request.resource.data.keys().hasOnly(['kind','date','host','hostType','hostOk','decl']));
+        allow update: if isAdmin(g) || (isMember(g)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['host','hostType','hostOk','decl']));
+      }
       match /absences/{id} {
         allow read: if isMember(g);
         allow create, update: if isMember(g) && id.matches('.*__' + request.auth.uid);
