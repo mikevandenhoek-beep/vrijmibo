@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function gdoc(g) { return get(/databases/$(database)/documents/vgroups/$(g)).data; }
+    function isMember(g) { return signedIn() && exists(/databases/$(database)/documents/vgroups/$(g)/members/$(request.auth.uid)); }
+    function isAdmin(g) { return signedIn() && gdoc(g).adminUid == request.auth.uid; }
+    match /vgroups/{g} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.adminUid == request.auth.uid;
+      allow update: if isMember(g) && (request.resource.data.adminUid == resource.data.adminUid || isAdmin(g));
+      allow delete: if isAdmin(g);
+      match /members/{uid} {
+        allow read: if isMember(g);
+        allow create: if signedIn() && uid == request.auth.uid
+          && !exists(/databases/$(database)/documents/vgroups/$(g)/banned/$(uid))
+          && (gdoc(g).adminUid == uid || (request.resource.data.invitedBy is string
+              && exists(/databases/$(database)/documents/vgroups/$(g)/members/$(request.resource.data.invitedBy))));
+        allow update: if isMember(g) && (uid == request.auth.uid || isAdmin(g))
+          && request.resource.data.invitedBy == resource.data.invitedBy;
+        allow delete: if isAdmin(g) || uid == request.auth.uid;
+      }
+      match /banned/{uid} { allow read, write: if isAdmin(g); }
+      match /events/{id} { allow read, write: if isMember(g); }
+      match /absences/{id} {
+        allow read: if isMember(g);
+        allow create, update: if isMember(g) && id.matches('.*__' + request.auth.uid);
+        allow delete: if isMember(g) && (id.matches('.*__' + request.auth.uid) || isAdmin(g));
+      }
+    }
+  }
+}
