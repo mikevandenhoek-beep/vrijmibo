@@ -133,6 +133,27 @@ textarea{min-height:90px}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:64px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:30px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tabs a{padding:10px 8px 11px;font-size:14px;white-space:nowrap;flex:none}}
 @media(prefers-reduced-motion:no-preference){.coaster{animation:rise .6s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(10px);opacity:0}}}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;min-height:36px}
+.chip[aria-pressed=true]{background:var(--em);border-color:var(--em);color:#f6f0e2}
+.tasks{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.tasks li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0 10px}
+.tasks .t{flex:1;font-weight:500;min-width:120px}
+.tasks .by{font-size:13px;color:var(--ok);width:100%;order:3;margin-top:-4px}
+.tasks .by.me{color:var(--gold)}
+.addIt{display:flex;gap:8px}.addIt input{min-height:40px}
+.eat{border:1px solid var(--gold);background:var(--gold2);border-radius:6px;padding:12px 14px;margin-bottom:14px}
+.eat .seg{display:flex;gap:8px;margin:8px 0}
+.lnk{background:none;border:0;padding:0;color:var(--mut);text-decoration:underline;font-size:inherit;min-height:0}
+.amt{font-family:var(--ser);font-size:22px;white-space:nowrap}
+.bal{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bal li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.plus{color:var(--ok)}.min{color:var(--red)}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:400;font-size:14px}
+.checks input{width:auto;min-height:0}
+.evsel{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 </style>
 
 </head>
@@ -141,7 +162,7 @@ textarea{min-height:90px}
   <h1 id="gTitle">Vrijmibo</h1>
   <select id="gSel" class="gsel" aria-label="Kies groep" hidden></select>
   <nav class="tabs" aria-label="Onderdelen" id="tabs" hidden>
-    <a href="#borrel">Volgende</a><a href="#agenda">Agenda</a><a href="#groep">Groep</a><a href="#chat" id="tabChat">Chat</a><a href="#mijn">Mijn VrijMiBo</a><a href="#instellingen" id="tabSet" hidden>Instellingen</a>
+    <a href="#borrel">Volgende</a><a href="#agenda">Agenda</a><a href="#groep">Groep</a><a href="#chat" id="tabChat">Chat</a><a href="#kosten">Kosten</a><a href="#mijn">Mijn VrijMiBo</a><a href="#instellingen" id="tabSet" hidden>Instellingen</a>
   </nav>
 </header>
 
@@ -197,6 +218,7 @@ textarea{min-height:90px}
   </section>
 
   <section id="v-borrel" class="view">
+    <div class="evsel" id="evSel" hidden><button class="btn ghost sm" id="evBack">← Eerstvolgende borrel</button></div>
     <div class="hero">
       <div>
         <div class="coaster" id="coaster"><div class="k">Eerstvolgende borrel</div><div class="d disp">Laden…</div></div>
@@ -205,6 +227,7 @@ textarea{min-height:90px}
       <div style="display:grid;gap:16px">
         <div class="panel"><h3>Wie komen er?</h3><div id="pplWrap"><ul class="people" id="ppl"></ul><p class="muted small" id="pplNote" style="margin:10px 0 0"></p></div>
           <button class="btn ghost sm" data-invite="1" style="margin-top:12px">Iemand uitnodigen</button></div>
+        <div class="panel"><h3>Wat regelen we?</h3><div id="reg"></div></div>
         <div class="panel"><h3>Agendapunten</h3><div id="agl"></div></div>
       </div>
     </div>
@@ -244,9 +267,35 @@ textarea{min-height:90px}
   </section>
 
   <section id="v-chat" class="view">
+    <div class="chips" id="chatChips" role="toolbar" aria-label="Kies gesprek"></div>
     <div class="chat"><div class="msgs" id="msgs" aria-live="polite"></div>
       <form class="chatF" id="chatF"><input id="chatIn" maxlength="1000" placeholder="Typ een bericht" autocomplete="off" aria-label="Bericht"><button class="btn">Stuur</button></form></div>
     <p class="muted small">Alleen leden van deze groep zien de chat.</p>
+  </section>
+
+  <section id="v-kosten" class="view">
+    <h2>Kosten</h2>
+    <p class="muted" style="margin-top:-6px;max-width:640px">Houd bij wie wat heeft voorgeschoten. Er gaat hier geen geld rond en er staan geen bankgegevens in: het is alleen een overzicht, zodat jullie af en toe kunnen verrekenen.</p>
+    <div class="hero" style="align-items:start">
+      <div style="display:grid;gap:16px">
+        <div class="panel"><h3>Saldo</h3><ul class="bal" id="bal"></ul><div id="transfers"></div><div id="settleBox"></div></div>
+        <div class="panel"><h3>Openstaande uitgaven</h3><ul class="list" id="costl" style="gap:8px"></ul><details id="oldCosts" hidden style="margin-top:14px"><summary class="muted">Eerder verrekend</summary><ul class="list" id="oldl" style="gap:8px;margin-top:10px"></ul></details></div>
+      </div>
+      <div class="panel">
+        <h3>Uitgave toevoegen</h3>
+        <form class="grid" id="costF">
+          <label>Waarvoor<input id="cWhat" maxlength="80" placeholder="Bijv. wijn en bitterballen" required></label>
+          <div class="two">
+            <label>Bedrag<input id="cAmt" inputmode="decimal" placeholder="0,00" required></label>
+            <label>Datum<input id="cDate" type="date"></label>
+          </div>
+          <label>Betaald door<select id="cBy"></select></label>
+          <div><div style="font-weight:500;margin-bottom:6px">Verdelen over</div><div class="checks" id="cSplit"></div>
+            <small class="muted">Verdeeld naar het aantal personen per huishouden.</small></div>
+          <button class="btn">Toevoegen</button>
+        </form>
+      </div>
+    </div>
   </section>
 
   <section id="v-instellingen" class="view">
@@ -320,13 +369,13 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
   json(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}};
 
 let F=null,fs=null,uid=null,gid=null,unsub=[];
-let G=null,S={...DEF},M={},E={},A=new Map(),loaded={},editKey=null,pendingJoin=null;
+let G=null,S={...DEF},M={},E={},A=new Map(),loaded={},editKey=null,pendingJoin=null,P={},EAT=new Map(),COSTS=[],curEv='',chatEv='';
 let groups=ls.json('vrijmibo.groups',[]);
 
 function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2800)}
 function note(t){const el=$('msg');el.hidden=!t;el.textContent=t||''}
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  const inApp=['borrel','agenda','groep','chat','mijn','instellingen'].includes(v);if(v==='chat')seenChat();$('tabs').hidden=!inApp;
+  const inApp=['borrel','agenda','groep','chat','kosten','mijn','instellingen'].includes(v);if(v==='chat')seenChat();$('tabs').hidden=!inApp;
   document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));renderGSel()}
 async function w(fn){try{await fn();return true}catch(e){console.warn(e);
   toast(e&&e.code==='permission-denied'?'Dat mag niet (of je bent niet meer in deze groep)':'Opslaan lukte niet, controleer je internet');return false}}
@@ -423,21 +472,83 @@ function hostGone(ev,stillComing){const d=longDate(parse(ev.date));
   tellText='Helaas kan ik '+d+' niet hosten. '+(ev.host?nm(ev.host)+' is nu voorgesteld als host in de Vrijmibo-app, wil je dat bevestigen?':'Wie kan het overnemen? Tik in de app op "Ik wil deze keer hosten".');
   $('calT').textContent='Laat het de groep weten';
   $('calInfo').textContent=(stillComing?'Je host niet. ':'Je bent afgemeld. ')+(ev.host?nm(ev.host)+' is nu voorgesteld als host en moet dat nog bevestigen. Jij bent de volgende keer weer als eerste aan de beurt.':'Er is nu nog geen host.');
-  sysChat(tellText);
+  sysChat(tellText,ev.key);
   $('calBtns').innerHTML='<p class="muted small" style="margin:0">Dit bericht staat automatisch in de groepschat.</p><button class="btn big ghost" data-tell="1">Ook via WhatsApp sturen</button>';$('calS').classList.add('on')}
-function sysChat(text){if(!gid||!F)return;F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:String(text).slice(0,1000),at:F.serverTimestamp()}).catch(()=>{})}
+function sysChat(text,ev){if(!gid||!F)return;const d={uid,name:M[uid]?.name||'',text:String(text).slice(0,1000),at:F.serverTimestamp()};if(ev)d.ev=ev;F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),d).catch(()=>{})}
 function hostBtns(ev,out,sm){if(ev.cx)return '';const c='btn '+(sm?'sm ':'')+'ghost',k=esc(ev.key);
   if(ev.host===uid&&!ev.ok)return `<button class="btn ${sm?'sm':''}" data-acc="${k}">${sm?'Bevestig host':'Ja, ik host'}</button><button class="${c}" data-decl="${k}">${sm?'Kan niet':'Ik kan niet hosten'}</button>`;
   if(ev.host===uid&&ev.ok)return `<button class="${c}" data-decl="${k}">${sm?'Toch niet':'Ik kan toch niet hosten'}</button>`;
   if(!ev.ok&&!out)return `<button class="${c}" data-vol="${k}">${sm?'Ik host':'Ik wil deze keer hosten'}</button>`;
   return ''}
+// ---- regelen per borrel ----
+const DEFIT=[['drinken','Drinken'],['snacks','Snacks']];
+function itemsOf(k){const pl=P[k]||{},it=pl.items||{};const defs=pl.food?[['eten','Eten (koken of halen)'],...DEFIT]:DEFIT;const out=[];
+  defs.forEach(([id,t],i)=>{if(!(id in it))out.push({id,t,by:'',o:i});else if(it[id])out.push({id,t:it[id].t||t,by:it[id].by||'',o:i})});
+  for(const[id,x]of Object.entries(it))if(x&&!defs.some(d=>d[0]===id))out.push({id,t:x.t||'',by:x.by||'',o:x.o||9e12});
+  return out.sort((a,b)=>a.o-b.o)}
+const eaters=ev=>coming(ev).filter(m=>EAT.get(ev.key+'__'+m.id)?.yes).reduce((t,m)=>t+cnt(ev.key,m.id),0);
+function renderReg(ev){const k=esc(ev.key),pl=P[ev.key]||{},boss=isAdmin()||ev.host===uid;let h='';
+  if(pl.food){const a=EAT.get(ev.key+'__'+uid),y=a?a.yes:null,n=eaters(ev);
+    h+=`<div class="eat"><b>Eet je mee?</b><div class="seg"><button class="btn sm ${y===true?'':'ghost'}" data-eat="1" data-k="${k}" aria-pressed="${y===true}">Ja, ik eet mee</button><button class="btn sm ${y===false?'':'ghost'}" data-eat="0" data-k="${k}" aria-pressed="${y===false}">Nee</button></div>
+      <div class="small muted">${n} ${n===1?'persoon eet':'personen eten'} mee${boss?` · <button class="lnk" data-food="0" data-k="${k}">Etenspeiling uitzetten</button>`:''}</div></div>`}
+  else if(boss)h+=`<button class="btn ghost sm" data-food="1" data-k="${k}" style="margin-bottom:12px">Vraag wie er mee-eet</button>`;
+  h+='<ul class="tasks">'+itemsOf(ev.key).map(x=>{const i=esc(x.id);return `<li><span class="t">${esc(x.t)}</span>
+    ${x.by===uid?`<button class="btn ghost sm" data-claim="" data-id="${i}" data-k="${k}">Toch niet</button>`:!x.by?`<button class="btn sm" data-claim="1" data-id="${i}" data-k="${k}">Ik regel dit</button>`:''}
+    ${boss?`<button class="btn ghost sm" data-rmit="${i}" data-k="${k}" aria-label="Verwijder ${esc(x.t)}">×</button>`:''}
+    <span class="by${x.by===uid?' me':''}">${x.by?(x.by===uid?'Jij regelt dit':esc(nm(x.by))+' regelt dit'):'Nog niemand'}</span></li>`}).join('')+'</ul>';
+  h+=`<form class="addIt" data-k="${k}"><input maxlength="60" placeholder="Taak toevoegen, bijv. ijs of muziek" aria-label="Nieuwe taak"><button class="btn ghost sm">Toevoegen</button></form>`;
+  $('reg').innerHTML=h}
+const planRef=k=>gp('plans/'+k);
+const planSet=(k,d)=>w(()=>F.setDoc(planRef(k),d,{merge:true}));
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.classList.contains('addIt'))return;e.preventDefault();const inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;
+  inp.value='';if(!await planSet(f.dataset.k,{items:{['c'+Date.now().toString(36)]:{t,by:'',o:Date.now()}}}))inp.value=t});
+
+// ---- kosten ----
+const eur=c=>(c/100).toLocaleString('nl-NL',{style:'currency',currency:'EUR'});
+function parseAmt(v){v=String(v).replace(/[\s€]/g,'');if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');const n=Math.round(parseFloat(v)*100);return n>0&&n<1e7?n:0}
+function balances(list){const b={};for(const c of list){const w=c.w||{};const W=Object.values(w).reduce((a,x)=>a+x,0);if(!W)continue;
+  b[c.by]=(b[c.by]||0)+c.amt;for(const[u,x]of Object.entries(w))b[u]=(b[u]||0)-c.amt*x/W}
+  for(const u in b)b[u]=Math.round(b[u]);return b}
+function transfers(b){const d=Object.entries(b).filter(x=>x[1]<-1).map(x=>[x[0],-x[1]]).sort((a,c)=>c[1]-a[1]),cr=Object.entries(b).filter(x=>x[1]>1).sort((a,c)=>c[1]-a[1]);const out=[];let i=0,j=0;
+  while(i<d.length&&j<cr.length){const a=Math.min(d[i][1],cr[j][1]);out.push([d[i][0],cr[j][0],a]);d[i][1]-=a;cr[j][1]-=a;if(d[i][1]<=1)i++;if(cr[j][1]<=1)j++}return out}
+function costRow(c,open){const n=Object.keys(c.w||{}).length,p=Object.values(c.w||{}).reduce((a,x)=>a+x,0);const dt=c.date?parse(c.date):null;
+  return `<li class="mrow"><span class="n">${esc(c.what||'Uitgave')}<br><span class="via">${esc(nm(c.by))} betaalde${dt?' · '+dt.getDate()+' '+MON[dt.getMonth()]:''} · ${p} ${p===1?'persoon':'personen'}${n!==p?' ('+n+' huishoudens)':''}</span></span><span class="amt">${eur(c.amt)}</span>
+  ${open&&(isAdmin()||c.add===uid)?`<button class="btn ghost sm" data-delc="${esc(c.id)}" aria-label="Verwijder uitgave">×</button>`:''}</li>`}
+function renderCosts(){if(!gid||!loaded.m)return;const open=COSTS.filter(c=>!c.done).sort((a,b)=>String(b.date).localeCompare(String(a.date))),old=COSTS.filter(c=>c.done).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const b=balances(open);const ids=[...new Set([...members().map(m=>m.id),...Object.keys(b)])];
+  $('bal').innerHTML=ids.map(u=>{const v=b[u]||0;return `<li><span>${esc(nm(u))}${u===uid?' (jij)':''}</span><b class="${v>0?'plus':v<0?'min':''}">${v>0?'krijgt '+eur(v):v<0?'betaalt '+eur(-v):'€ 0'}</b></li>`}).join('');
+  const t=transfers(b);
+  $('transfers').innerHTML=t.length?'<p class="small muted" style="margin:14px 0 6px">Zo kan het rechtgezet worden:</p><ul class="bal">'+t.map(([a,c,v])=>`<li><span>${esc(nm(a))} → ${esc(nm(c))}</span><b>${eur(v)}</b></li>`).join('')+'</ul>':'<p class="small muted" style="margin:14px 0 0">Alles staat op 0.</p>';
+  $('settleBox').innerHTML=isAdmin()&&open.length?'<button class="btn ghost" data-settle="1" style="margin-top:14px;width:100%">Verrekend: zet alles op 0</button>':'';
+  $('costl').innerHTML=open.length?open.map(c=>costRow(c,true)).join(''):'<p class="muted" style="margin:0">Nog geen openstaande uitgaven.</p>';
+  $('oldCosts').hidden=!old.length;$('oldl').innerHTML=old.map(c=>costRow(c,false)).join('');
+  if(!$('costF').contains(document.activeElement)){const by=$('cBy').value||uid;$('cBy').innerHTML=members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}${m.id===uid?' (jij)':''}</option>`).join('');$('cBy').value=M[by]?by:uid;
+    const was=new Set([...$('cSplit').querySelectorAll('input:not(:checked)')].map(i=>i.value));
+    $('cSplit').innerHTML=members().map(m=>`<label><input type="checkbox" value="${esc(m.id)}" ${was.has(m.id)||m.active===false?'':'checked'}> ${esc(m.name)}${sizeOf(m.id)>1?' ('+sizeOf(m.id)+')':''}</label>`).join('');
+    if(!$('cDate').value)$('cDate').value=ymd(new Date())}}
+$('costF').addEventListener('submit',async e=>{e.preventDefault();const amt=parseAmt($('cAmt').value);if(!amt){toast('Vul een geldig bedrag in');return}
+  const wts={};$('cSplit').querySelectorAll('input:checked').forEach(i=>wts[i.value]=sizeOf(i.value));if(!Object.keys(wts).length){toast('Kies over wie het verdeeld wordt');return}
+  const d={by:$('cBy').value||uid,amt,what:$('cWhat').value.trim().slice(0,80),date:$('cDate').value||ymd(new Date()),w:wts,add:uid,at:F.serverTimestamp(),done:false};
+  if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/costs')),d))){$('cWhat').value='';$('cAmt').value='';document.activeElement.blur();toast('Uitgave toegevoegd')}});
+
 // ---- chat ----
 let CH=[];
 const chatSeenKey=()=>'vrijmibo.seen.'+gid;
-function seenChat(){if(!gid)return;const last=CH.length?CH[CH.length-1].t:0;ls.set(chatSeenKey(),String(last||Date.now()));renderChatDot()}
+const chSeenKey=c=>'vrijmibo.seen.'+gid+'.'+(c||'');
+const chMsgs=c=>CH.filter(m=>(m.ev||'')===(c||''));
+const chUnread=c=>{const l=chMsgs(c).pop();return !!l&&l.uid!==uid&&l.t>Math.max(+(ls.get(chSeenKey(c))||0),+(ls.get(chatSeenKey())||0))};
+const evDate=k=>k.startsWith('r-')?k.slice(2):(E[k]?.date||'');
+const evLabel=k=>{const d=evDate(k);if(!d)return 'Borrel';const x=parse(d);return 'Borrel '+x.getDate()+' '+MON[x.getMonth()]};
+function chatChannels(){const today=ymd(new Date()),old=ymd(addDays(new Date(),-21));const set=new Set();
+  if(ready())upcoming().filter(e=>!e.cx).slice(0,2).forEach(e=>set.add(e.key));
+  CH.forEach(m=>{if(m.ev&&evDate(m.ev)>=old)set.add(m.ev)});if(chatEv)set.add(chatEv);
+  return ['',...[...set].sort((a,b)=>evDate(a).localeCompare(evDate(b)))]}
+function renderChips(){$('chatChips').innerHTML=chatChannels().map(c=>`<button class="chip" data-chan="${esc(c)}" aria-pressed="${c===chatEv}">${c?esc(evLabel(c)):'Algemeen'}${chUnread(c)&&!(c===chatEv&&location.hash==='#chat')?'<span class="dot"></span>':''}</button>`).join('')}
+function seenChat(){if(!gid)return;const l=chMsgs(chatEv).pop();ls.set(chSeenKey(chatEv),String(l?l.t:Date.now()));
+  if(!chatChannels().some(chUnread)){const last=CH.length?CH[CH.length-1].t:0;ls.set(chatSeenKey(),String(last||Date.now()))}renderChatDot()}
 function pendingHost(){if(!gid||!ready())return 0;const e=upcoming().find(e=>!e.cx);return e&&e.host===uid&&!e.ok?1:0}
 function renderDots(){const ph=pendingHost();const a=document.querySelector('.tabs a[href="#borrel"]');a.innerHTML='Volgende'+(ph?'<span class="dot" aria-label="host bevestigen"></span>':'');
-  const last=CH.length?CH[CH.length-1]:null;const unread=last&&last.uid!==uid&&last.t>+(ls.get(chatSeenKey())||0)?1:0;
+  const unread=chatChannels().some(c=>chUnread(c)&&!(c===chatEv&&location.hash==='#chat'))?1:0;
   const n=ph+unread;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}
   syncNative()}
 let authRef=null,lastSync='';
@@ -445,13 +556,13 @@ function syncNative(){const b=window.VrijmiboAndroid;if(!b||!b.setSync||!authRef
   const seen={};for(const g of groups)seen[g.id]=+(ls.get('vrijmibo.seen.'+g.id)||0);
   const data=JSON.stringify({apiKey:CFG.firebase.apiKey,projectId:CFG.firebase.projectId,uid,refreshToken:authRef.currentUser.refreshToken,groups,seen});
   if(data===lastSync)return;lastSync=data;try{b.setSync(data)}catch(e){}}
-function renderChatDot(){const last=CH.length?CH[CH.length-1]:null;const seen=+(ls.get(chatSeenKey())||0);
-  const unread=last&&last.uid!==uid&&last.t>seen&&location.hash!=='#chat';$('tabChat').innerHTML='Chat'+(unread?'<span class="dot" aria-label="nieuwe berichten"></span>':'');renderDots()}
+function renderChatDot(){const unread=chatChannels().some(c=>chUnread(c)&&!(c===chatEv&&location.hash==='#chat'));renderChips();$('tabChat').innerHTML='Chat'+(unread?'<span class="dot" aria-label="nieuwe berichten"></span>':'');renderDots()}
 function renderChat(){const box=$('msgs');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
-  box.innerHTML=CH.length?CH.map(m=>{const d=m.t?new Date(m.t):null;const tm=d?(ymd(d)===ymd(new Date())?pad(d.getHours())+':'+pad(d.getMinutes()):d.getDate()+' '+MON[d.getMonth()]):'';
-    return `<div class="bub${m.uid===uid?' me':''}">${m.uid!==uid?`<div class="who">${esc(M[m.uid]?.name||m.name||'Oud-lid')}</div>`:''}${esc(m.text)}<span class="tm">${tm}</span></div>`}).join(''):'<p class="muted" style="margin:auto;text-align:center">Nog geen berichten. Zeg hallo!</p>';
-  if(atEnd||CH.length&&CH[CH.length-1].uid===uid)box.scrollTop=box.scrollHeight;
-  if(location.hash==='#chat')seenChat();else renderChatDot()}
+  const list=chMsgs(chatEv);$('chatIn').placeholder=chatEv?'Bericht over de '+evLabel(chatEv).toLowerCase():'Typ een bericht';
+  box.innerHTML=list.length?list.map(m=>{const d=m.t?new Date(m.t):null;const tm=d?(ymd(d)===ymd(new Date())?pad(d.getHours())+':'+pad(d.getMinutes()):d.getDate()+' '+MON[d.getMonth()]):'';
+    return `<div class="bub${m.uid===uid?' me':''}">${m.uid!==uid?`<div class="who">${esc(M[m.uid]?.name||m.name||'Oud-lid')}</div>`:''}${esc(m.text)}<span class="tm">${tm}</span></div>`}).join(''):`<p class="muted" style="margin:auto;text-align:center">${chatEv?'Nog geen berichten over deze borrel. Spreek hier af wie wat meeneemt.':'Nog geen berichten. Zeg hallo!'}</p>`;
+  if(atEnd||list.length&&list[list.length-1].uid===uid)box.scrollTop=box.scrollHeight;
+  if(location.hash==='#chat')seenChat();else renderChatDot();if(ready()&&location.hash!=='#chat'){renderNext();renderAgenda()}}
 
 // ---- updates ----
 function showUpdate(text,label,fn){if($('upd'))return;const d=document.createElement('div');d.className='upd';d.id='upd';d.innerHTML=`<span>${esc(text)}</span><button class="btn sm">${esc(label)}</button>`;
@@ -466,7 +577,7 @@ function renderGSel(){const sel=$('gSel');const inApp=!!gid&&$('tabs').hidden===
 function ready(){return loaded.g&&loaded.m&&loaded.e&&loaded.a}
 function renderNext(){
   const c=$('coaster'),act=$('actions');if(!ready())return;
-  const ev=upcoming().find(e=>!e.cx);const d=parse(ev.date);const ppl=coming(ev);const out=isOut(ev.key,uid);
+  const nx=upcoming().find(e=>!e.cx);const ev=(curEv&&upcoming().find(e=>e.key===curEv&&!e.cx))||nx;$("evSel").hidden=ev.key===nx.key;const d=parse(ev.date);const ppl=coming(ev);const out=isOut(ev.key,uid);
   c.innerHTML=`<div class="k">${ev.date===ymd(new Date())?'Vandaag!':esc(ev.title)}</div><div class="d disp">${esc(longDate(d))}</div>
    <div class="w">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div><div class="h">Host: ${esc(hostTxt(ev))}</div>
    ${ev.host===uid?`<div class="cnt">${persons(ev)} personen komen</div>`:''}`;
@@ -477,11 +588,13 @@ function renderNext(){
    <button class="btn big ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Toch aanmelden':'Afmelden'}</button>
    ${hostBtns(ev,out,false)}
    <div style="display:flex;gap:10px">${isAdmin()?`<button class="btn ghost" style="flex:1" data-ed="${esc(ev.key)}">Bewerken</button>`:''}<button class="btn ghost" style="flex:1" data-calk="${esc(ev.key)}">In mijn agenda</button></div>
+   <button class="btn ghost" data-chatev="${esc(ev.key)}">Chat over deze borrel${chUnread(ev.key)?'<span class="dot"></span>':''}</button>
    ${ev.loc?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="${mapLink(ev.loc)}" target="_blank" rel="noopener">Route naar de borrel</a>`:''}`;
   if(ev.host===uid){$('ppl').hidden=false;
     $('ppl').innerHTML=members().map(m=>{const o=isOut(ev.key,m.id),c=cnt(ev.key,m.id);return `<li class="${o?'x':ev.host===m.id?'host':''}">${esc(m.name)}${!o&&c>1?' +'+(c-1):''}${m.id===uid?' (jij)':''}</li>`}).join('');
     $('pplNote').textContent='Als host zie jij wie er komen: '+persons(ev)+' personen in totaal. Doorgestreept is afgemeld. De anderen zien dit niet.'}
   else{$('ppl').hidden=true;$('ppl').innerHTML='';$('pplNote').textContent='Wie er komen is een verrassing: alleen de host ziet dat. Iedereen is standaard aangemeld.'}
+  renderReg(ev);
   $('agl').innerHTML=ev.agenda.length?'<ul class="agenda">'+ev.agenda.map(a=>`<li>${esc(a)}</li>`).join('')+'</ul>':'<p class="muted" style="margin:0">Nog geen agendapunten.</p>'}
 function renderAgenda(){if(!ready())return;
   $('evl').innerHTML=upcoming().map(ev=>{const d=parse(ev.date);const out=isOut(ev.key,uid);
@@ -489,7 +602,7 @@ function renderAgenda(){if(!ready())return;
     <div><div class="t">${esc(ev.title)} ${ev.kind==='x'?'<span class="tag">extra</span>':''} ${ev.cx?'<span class="tag red">gaat niet door</span>':''}</div>
     <div class="small">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div>
     <div class="small muted">Host: ${esc(hostTxt(ev))}${ev.host===uid?' · '+persons(ev)+' personen':''}${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
-    <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>${hostBtns(ev,out,true)}`:''}${isAdmin()?`<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button>`:''}</div></li>`}).join('')}
+    <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button><button class="btn ghost sm" data-sel="${esc(ev.key)}">Regelen${chUnread(ev.key)?'<span class="dot"></span>':''}</button>${hostBtns(ev,out,true)}`:''}${isAdmin()?`<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button>`:''}</div></li>`}).join('')}
 function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=isAdmin();
   $('grpH').textContent=S.name||'Groep';
   $('grpInfo').textContent=adm?'Jij bent de beheerder. Je ziet via wie iedereen binnenkwam, je kunt de hostvolgorde aanpassen en mensen verwijderen.':'De host rouleert in deze volgorde. Iedereen mag nieuwe mensen uitnodigen.';
@@ -504,13 +617,15 @@ function fillSettings(){if($('setF').contains(document.activeElement))return;
   $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';}
 function fillMe(){if($('meF').contains(document.activeElement))return;$('pMe').value=M[uid]?.name||'';$('pAddr').value=M[uid]?.addr||'';$('pSize').value=sizeOf(uid)}
 function renderMine(){$('myGroups').innerHTML=groups.map(g=>`<li class="mrow"><span class="n">${esc(g.name)}${g.id===gid?' <span class="badge">open</span>':''}</span>${g.id!==gid?`<button class="btn ghost sm" data-open="${esc(g.id)}">Openen</button>`:''}</li>`).join('')}
-function render(){renderMine();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
+function render(){renderMine();renderCosts();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
 
-function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','chat','mijn'].includes(v)||(v==='instellingen'&&isAdmin())?v:'borrel')}
+function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','chat','kosten','mijn'].includes(v)||(v==='instellingen'&&isAdmin())?v:'borrel')}
 addEventListener('hashchange',route);
+document.querySelector('.tabs a[href="#borrel"]').addEventListener('click',()=>{curEv='';if(ready())renderNext()});
+$('evBack').addEventListener('click',()=>{curEv='';renderNext()});
 
 // ---- groep openen ----
-function closeGroup(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];CH=[];gid=null;G=null;M={};E={};A=new Map();loaded={}}
+function closeGroup(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];CH=[];P={};EAT=new Map();COSTS=[];curEv='';chatEv='';gid=null;G=null;M={};E={};A=new Map();loaded={}}
 function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   const timer=setTimeout(()=>note('De planning laadt nog niet. Controleer je internetverbinding.'),10000);
   const done=k=>{loaded[k]=1;if(ready()){clearTimeout(timer);note('')}render()};
@@ -521,7 +636,10 @@ function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/events'),q=>{E={};q.docs.forEach(d=>E[d.id]=d.data());done('e')},fail));
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/absences'),q=>{A=new Map(q.docs.map(d=>[d.id,d.data()]));done('a')},fail));
   unsub.push(F.onSnapshot(F.query(F.collection(fs,'vgroups/'+id+'/chat'),F.orderBy('at','desc'),F.limit(150)),q=>{
-    CH=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,uid:x.uid,name:x.name,text:x.text,t:x.at&&x.at.toMillis?x.at.toMillis():Date.now()}}).reverse();renderChat()},()=>{}));
+    CH=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{id:d.id,uid:x.uid,name:x.name,text:x.text,ev:x.ev||'',t:x.at&&x.at.toMillis?x.at.toMillis():Date.now()}}).reverse();renderChat()},()=>{}));
+  unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/plans'),q=>{P={};q.docs.forEach(d=>P[d.id]=d.data());if(ready())renderNext()},()=>{}));
+  unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/eats'),q=>{EAT=new Map(q.docs.map(d=>[d.id,d.data()]));if(ready())renderNext()},()=>{}));
+  unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/costs'),q=>{COSTS=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderCosts()},()=>{}));
   route()}
 function prefill(){const p=ls.json('vrijmibo.profile',null);if(!p)return;for(const[a,b,c]of[['ngMe','ngAddr','ngSize'],['jMe','jAddr','jSize']]){if(!$(a).value)$(a).value=p.name||'';if(!$(b).value)$(b).value=p.addr||'';$(c).value=p.size||1}}
 function startScreen(){prefill();show('start');if(!$('ngStart').value)$('ngStart').value=ymd(new Date());$('backApp').hidden=!groups.length}
@@ -565,6 +683,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     else{const decl=[...new Set([...(base.decl||[]),uid])];const upd={...base,decl};if(base.host===uid){upd.host='';upd.hostOk=false}
       if(await w(()=>F.setDoc(gp('events/'+k),upd))){const after=upcoming().find(x=>x.key===k);hostGone(after||ev,true)}}}
   else if(ds.tell){shareText(tellText)}
+  else if(ds.eat){const k=ds.k,ref=gp('eats/'+k+'__'+uid),y=ds.eat==='1',a=EAT.get(k+'__'+uid);await w(()=>a&&a.yes===y?F.deleteDoc(ref):F.setDoc(ref,{ev:k,m:uid,yes:y}))}
+  else if(ds.food){const k=ds.k,on=ds.food==='1';if(await planSet(k,{food:on})&&on){const ev=upcoming().find(x=>x.key===k);sysChat('Eten we samen op '+(ev?longDate(parse(ev.date)):'de borrel')+'? Geef in de app aan of je mee-eet, dan weten we hoeveel eten er nodig is.',k)}}
+  else if('claim' in ds&&ds.id){const it=itemsOf(ds.k).find(x=>x.id===ds.id);if(!it)return;if(ds.claim&&it.by&&it.by!==uid){toast('Iemand anders regelt dit al');return}
+    if(await planSet(ds.k,{items:{[ds.id]:{t:it.t,by:ds.claim?uid:'',o:it.o}}})&&ds.claim)toast('Top, jij regelt: '+it.t)}
+  else if(ds.rmit){await planSet(ds.k,{items:{[ds.rmit]:null}})}
+  else if(ds.chatev){chatEv=ds.chatev;location.hash='#chat';renderChat()}
+  else if('chan' in ds){chatEv=ds.chan;renderChat();$('chatIn').focus()}
+  else if(ds.sel){curEv=ds.sel;location.hash='#borrel';renderNext();scrollTo(0,0)}
+  else if(ds.delc){const c=COSTS.find(x=>x.id===ds.delc);if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker?';setTimeout(()=>{b.dataset.sure='';b.textContent='×'},3000);return}
+    if(c&&await w(()=>F.deleteDoc(gp('costs/'+c.id))))toast('Uitgave verwijderd')}
+  else if(ds.settle){if(!isAdmin())return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker? Alle saldi gaan naar 0. Tik nog eens';setTimeout(()=>{b.dataset.sure='';b.textContent='Verrekend: zet alles op 0'},4000);return}
+    const open=COSTS.filter(c=>!c.done);if(await w(async()=>{for(let i=0;i<open.length;i+=400){const bt=F.writeBatch(fs);open.slice(i,i+400).forEach(c=>bt.update(gp('costs/'+c.id),{done:true,doneAt:F.serverTimestamp(),doneBy:uid}));await bt.commit()}})){toast('Verrekend: alles staat weer op 0');sysChat('De kosten zijn verrekend. Alle saldi staan weer op 0.')}}
   else if(ds.tellchat){if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:tellText,at:F.serverTimestamp()}))){$('calS').classList.remove('on');toast('Gezet in de chat')}}
   else if(ds.cnt){const k=ds.k,n=Math.max(1,Math.min(20,cnt(k,uid)+(+ds.cnt)));const ref=gp('absences/'+k+'__'+uid);
     await w(()=>n===sizeOf(uid)?F.deleteDoc(ref):F.setDoc(ref,{ev:k,m:uid,out:false,n}))}
@@ -593,7 +723,8 @@ $('meF').addEventListener('submit',async e=>{e.preventDefault();
   ls.set('vrijmibo.profile',JSON.stringify({name:me,addr,size}));
   if(await w(async()=>{for(const g of groups){try{await F.updateDoc(F.doc(fs,'vgroups/'+g.id+'/members/'+uid),{name:me,addr,size})}catch(e){if(g.id===gid)throw e}}})){document.activeElement.blur();toast('Je gegevens zijn opgeslagen')}});
 $('chatF').addEventListener('submit',async e=>{e.preventDefault();const t=$('chatIn').value.trim();if(!t||!gid)return;$('chatIn').value='';
-  const ok=await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:t.slice(0,1000),at:F.serverTimestamp()}));
+  const d={uid,name:M[uid]?.name||'',text:t.slice(0,1000),at:F.serverTimestamp()};if(chatEv)d.ev=chatEv;
+  const ok=await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),d));
   if(!ok)$('chatIn').value=t});
 function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):null;
   $('shT').textContent=ev?'Borrel bewerken':'Extra borrel';

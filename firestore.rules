@@ -32,9 +32,27 @@ service cloud.firestore {
       match /chat/{id} {
         allow read: if isMember(g);
         allow create: if isMember(g) && request.resource.data.uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid','name','text','at'])
+          && request.resource.data.keys().hasOnly(['uid','name','text','at','ev'])
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
         allow delete: if isAdmin(g) || (isMember(g) && resource.data.uid == request.auth.uid);
+      }
+      match /eats/{id} {
+        allow read: if isMember(g);
+        allow create, update, delete: if isMember(g) && id.matches('.*__' + request.auth.uid);
+      }
+      match /plans/{id} {
+        allow read: if isMember(g);
+        allow create, update: if isMember(g) && request.resource.data.keys().hasOnly(['food','items']);
+        allow delete: if isAdmin(g);
+      }
+      match /costs/{id} {
+        allow read: if isMember(g);
+        allow create: if isMember(g) && request.resource.data.add == request.auth.uid
+          && request.resource.data.done == false
+          && request.resource.data.amt is int && request.resource.data.amt > 0 && request.resource.data.amt < 10000000
+          && request.resource.data.keys().hasOnly(['by','amt','what','date','w','add','at','done']);
+        allow update: if isAdmin(g);
+        allow delete: if isAdmin(g) || (isMember(g) && resource.data.add == request.auth.uid && resource.data.done == false);
       }
       match /absences/{id} {
         allow read: if isMember(g);
