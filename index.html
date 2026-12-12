@@ -306,25 +306,28 @@ function occurrences(n){
   const idx0=Math.round(diff(a,d)/(7*N));
   for(let i=0;i<n;i++){const key='r-'+ymd(d);const o=E[key]||{};
     out.push({key,kind:'r',date:ymd(d),time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Vrijmibo',
-      fixedHost:o.host||'',host:'',agenda:o.agenda||[],cx:!!o.cx});
+      fixedHost:o.host||'',hostType:o.hostType||'vol',hostOk:!!o.hostOk,decl:o.decl||[],host:'',agenda:o.agenda||[],cx:!!o.cx});
     d=addDays(d,7*N)}
   // Hostrooster: vaste volgorde; wie zich afmeldt wordt overgeslagen en is de volgende keer als eerste aan de beurt.
-  // Een vrijwilliger (fixedHost) host extra en verliest zijn gewone beurt niet.
+  // Wie "kan niet hosten" zegt, wordt ook overgeslagen. Een vrijwilliger host extra en verliest zijn gewone beurt niet;
+  // een geaccepteerde roosterbeurt telt wel als beurt. Een geaccepteerde host (hostOk) ligt vast.
   const r=rota().map(m=>m.id);
+  const can=(ev,id)=>!isOut(ev.key,id)&&!ev.decl.includes(id);
   if(r.length){const k=idx0%r.length;const q=r.slice(k).concat(r.slice(0,k));
     for(const ev of out){if(ev.cx)continue;const f=ev.fixedHost;
-      if(f&&M[f]&&!isOut(ev.key,f)){ev.host=f;ev.vol=true;continue}
+      if(f&&M[f]&&can(ev,f)){ev.host=f;ev.ok=ev.hostOk;ev.vol=ev.hostType==='vol';
+        if(ev.hostType==='rota'){const j=q.indexOf(f);if(j>=0)q.push(q.splice(j,1)[0])}continue}
       if(f&&M[f])ev.instead=f;
-      const i=q.findIndex(id=>!isOut(ev.key,id));if(i<0)continue;
+      const i=q.findIndex(id=>can(ev,id));if(i<0)continue;
       if(i>0&&!ev.instead)ev.instead=q[0];
-      ev.host=q[i];q.push(q.splice(i,1)[0])}}
+      ev.host=q[i];ev.ok=false;q.push(q.splice(i,1)[0])}}
   return out}
 function upcoming(){
   const today=ymd(new Date());const list=occurrences(10);const last=list[list.length-1].date;
-  for(const[key,o]of Object.entries(E)){if(o.kind==='x'&&o.date>=today&&o.date<=last){const h=o.host&&M[o.host]&&!isOut(key,o.host)?o.host:'';list.push({key,kind:'x',date:o.date,time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Extra borrel',fixedHost:o.host||'',host:h,vol:!!h,instead:o.host&&!h&&M[o.host]?o.host:'',agenda:o.agenda||[],cx:!!o.cx})}}
+  for(const[key,o]of Object.entries(E)){if(o.kind==='x'&&o.date>=today&&o.date<=last){const h=o.host&&M[o.host]&&!isOut(key,o.host)&&!(o.decl||[]).includes(o.host)?o.host:'';list.push({key,kind:'x',date:o.date,time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Extra borrel',fixedHost:o.host||'',hostType:o.hostType||'vol',hostOk:!!o.hostOk,decl:o.decl||[],ok:!!(h&&o.hostOk),host:h,vol:!!h,instead:o.host&&!h&&M[o.host]?o.host:'',agenda:o.agenda||[],cx:!!o.cx})}}
   for(const ev of list){if(!ev.loc&&ev.host&&M[ev.host]?.addr){ev.loc=M[ev.host].addr;ev.atHost=true}}
   return list.sort((x,y)=>x.date.localeCompare(y.date)||String(x.time).localeCompare(String(y.time)))}
-const hostTxt=ev=>(ev.host?nm(ev.host):'nog niemand')+(ev.instead&&ev.host?' (in plaats van '+nm(ev.instead)+')':'');
+const hostTxt=ev=>(ev.host?nm(ev.host)+(ev.ok?' ✓ bevestigd':' (voorgesteld)'):'nog niemand')+(ev.instead&&ev.host?', in plaats van '+nm(ev.instead):'');
 const mapLink=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const locHtml=ev=>ev.loc?(ev.atHost?'bij '+esc(nm(ev.host))+', ':'')+esc(ev.loc):'';
 const isOut=(k,m)=>A.has(k+'__'+m);
@@ -370,11 +373,16 @@ function parseInvite(t){try{const u=new URL(String(t).trim(),location.href);cons
 
 let tellText='';
 async function shareText(t){if(navigator.share&&!IS_APK){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}location.href='https://wa.me/?text='+encodeURIComponent(t)}
-function hostGone(ev){const d=longDate(parse(ev.date));
-  tellText='Helaas kan ik '+d+' niet hosten. '+(ev.host?nm(ev.host)+' is nu de host volgens de Vrijmibo-app.':'Wie kan het overnemen? Tik in de app op "Ik wil deze keer hosten".');
+function hostGone(ev,stillComing){const d=longDate(parse(ev.date));
+  tellText='Helaas kan ik '+d+' niet hosten. '+(ev.host?nm(ev.host)+' is nu voorgesteld als host in de Vrijmibo-app, wil je dat bevestigen?':'Wie kan het overnemen? Tik in de app op "Ik wil deze keer hosten".');
   $('calT').textContent='Laat het de groep weten';
-  $('calInfo').textContent=ev.host?'Je bent afgemeld. '+nm(ev.host)+' is nu automatisch de host. Jij bent de volgende keer weer als eerste aan de beurt.':'Je bent afgemeld. Er is nu nog geen host.';
+  $('calInfo').textContent=(stillComing?'Je host niet. ':'Je bent afgemeld. ')+(ev.host?nm(ev.host)+' is nu voorgesteld als host en moet dat nog bevestigen. Jij bent de volgende keer weer als eerste aan de beurt.':'Er is nu nog geen host.');
   $('calBtns').innerHTML='<button class="btn big" data-tell="1">Stuur bericht via WhatsApp</button>';$('calS').classList.add('on')}
+function hostBtns(ev,out,sm){if(ev.cx)return '';const c='btn '+(sm?'sm ':'')+'ghost',k=esc(ev.key);
+  if(ev.host===uid&&!ev.ok)return `<button class="btn ${sm?'sm':''}" data-acc="${k}">${sm?'Bevestig host':'Ja, ik host'}</button><button class="${c}" data-decl="${k}">${sm?'Kan niet':'Ik kan niet hosten'}</button>`;
+  if(ev.host===uid&&ev.ok)return `<button class="${c}" data-decl="${k}">${sm?'Toch niet':'Ik kan toch niet hosten'}</button>`;
+  if(!ev.ok&&!out)return `<button class="${c}" data-vol="${k}">${sm?'Ik host':'Ik wil deze keer hosten'}</button>`;
+  return ''}
 // ---- weergave ----
 function renderGSel(){const sel=$('gSel');const inApp=!!gid&&$('tabs').hidden===false;
   sel.hidden=!(inApp&&groups.length>1);
@@ -388,10 +396,10 @@ function renderNext(){
    <div class="w">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div><div class="h">Host: ${esc(hostTxt(ev))}</div>
    <div class="cnt">${ppl.length} van ${members().length} komen</div>`;
   act.innerHTML=`<div class="status ${out?'outs':'in'}">${out?'Je bent afgemeld':'Je bent aangemeld'}${ev.host===uid?' en jij bent de host':''}</div>
-   ${ev.host===uid&&ev.instead?`<div class="note" style="margin:0">Let op: jij bent nu host, omdat ${esc(nm(ev.instead))} niet kan.</div>`:''}
+   ${ev.host===uid&&!ev.ok?`<div class="note" style="margin:0"><b>Jij bent voorgesteld als host${ev.instead?', omdat '+esc(nm(ev.instead))+' niet kan':''}.</b> Bevestig je het?</div>`:''}
    ${!ev.host?`<div class="note" style="margin:0">Er is nog geen host. Kun jij?</div>`:''}
    <button class="btn big ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Toch aanmelden':'Afmelden'}</button>
-   ${ev.host!==uid&&!out?`<button class="btn ghost" data-vol="${esc(ev.key)}">Ik wil deze keer hosten</button>`:''}${ev.host===uid&&ev.vol&&ev.fixedHost===uid?`<button class="btn ghost" data-unvol="${esc(ev.key)}">Toch niet extra hosten</button>`:''}
+   ${hostBtns(ev,out,false)}
    <div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" data-ed="${esc(ev.key)}">Bewerken</button><button class="btn ghost" style="flex:1" data-calk="${esc(ev.key)}">In mijn agenda</button></div>
    ${ev.loc?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="${mapLink(ev.loc)}" target="_blank" rel="noopener">Route naar de borrel</a>`:''}`;
   $('ppl').innerHTML=members().map(m=>`<li class="${isOut(ev.key,m.id)?'x':ev.host===m.id?'host':''}">${esc(m.name)}${ev.host===m.id?' · host':''}${m.id===uid?' (jij)':''}</li>`).join('');
@@ -402,7 +410,7 @@ function renderAgenda(){if(!ready())return;
     <div><div class="t">${esc(ev.title)} ${ev.kind==='x'?'<span class="tag">extra</span>':''} ${ev.cx?'<span class="tag red">gaat niet door</span>':''}</div>
     <div class="small">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div>
     <div class="small muted">Host: ${esc(hostTxt(ev))} · ${n} aangemeld${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
-    <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>${ev.host!==uid&&!out?`<button class="btn ghost sm" data-vol="${esc(ev.key)}">Ik host</button>`:''}`:''}<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button></div></li>`}).join('')}
+    <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>${hostBtns(ev,out,true)}`:''}<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button></div></li>`}).join('')}
 function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=isAdmin();
   $('grpH').textContent=S.name||'Groep';
   $('grpInfo').textContent=adm?'Jij bent de beheerder. Je ziet via wie iedereen binnenkwam, je kunt de hostvolgorde aanpassen en mensen verwijderen.':'De host rouleert in deze volgorde. Iedereen mag nieuwe mensen uitnodigen.';
@@ -462,11 +470,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(ds.tg){const k=ds.tg;const ref=gp('absences/'+k+'__'+uid);b.disabled=true;
     if(isOut(k,uid)){if(await w(()=>F.deleteDoc(ref)))openCal(k,'Je bent aangemeld!')}
     else{const before=upcoming().find(x=>x.key===k);const wasHost=before&&before.host===uid;
-      if(await w(()=>F.setDoc(ref,{ev:k,m:uid}))&&wasHost){if(before.fixedHost===uid)await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:before.kind,date:before.date,host:''}));
+      if(await w(()=>F.setDoc(ref,{ev:k,m:uid}))&&wasHost){if(before.fixedHost===uid)await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:before.kind,date:before.date,host:'',hostOk:false}));
         const after=upcoming().find(x=>x.key===k);hostGone(after||before)}}
     b.disabled=false}
-  else if(ds.vol||ds.unvol){const k=ds.vol||ds.unvol;const ev=upcoming().find(x=>x.key===k);if(!ev)return;
-    if(await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:ev.kind,date:ev.date,host:ds.vol?uid:''})))toast(ds.vol?'Top, jij bent de host!':'Je bent geen extra host meer')}
+  else if(ds.vol||ds.acc||ds.decl){const k=ds.vol||ds.acc||ds.decl;const ev=upcoming().find(x=>x.key===k);if(!ev)return;
+    const base={...(E[k]||{}),kind:ev.kind,date:ev.date};
+    if(ds.vol){if(ev.ok){toast('Er is al een bevestigde host');return}
+      if(await w(()=>F.setDoc(gp('events/'+k),{...base,host:uid,hostType:'vol',hostOk:true,decl:(base.decl||[]).filter(x=>x!==uid)})))toast('Top, jij bent de host! Dat staat nu vast.')}
+    else if(ds.acc){if(await w(()=>F.setDoc(gp('events/'+k),{...base,host:uid,hostType:ev.fixedHost===uid?ev.hostType:'rota',hostOk:true})))toast('Bevestigd: jij bent de host')}
+    else{const decl=[...new Set([...(base.decl||[]),uid])];const upd={...base,decl};if(base.host===uid){upd.host='';upd.hostOk=false}
+      if(await w(()=>F.setDoc(gp('events/'+k),upd))){const after=upcoming().find(x=>x.key===k);hostGone(after||ev,true)}}}
   else if(ds.tell){shareText(tellText)}
   else if(ds.calk)openCal(ds.calk);
   else if(ds.cal)addCal(ds.cal);
@@ -492,7 +505,7 @@ function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):nu
   $('eTitle').value=ev?ev.title:'Extra borrel';$('eDate').value=ev?ev.date:ymd(new Date());$('eDate').disabled=!!(ev&&ev.kind==='r');
   $('eTime').value=ev?ev.time:S.time;$('eLoc').value=ev?(ev.atHost?'':ev.loc):S.loc;
   $('eHost').innerHTML='<option value="">Automatisch volgens rooster</option>'+members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-  $('eHost').value=ev?ev.fixedHost:'';$('eAg').value=ev?ev.agenda.join('\n'):'';$('eCx').checked=!!(ev&&ev.cx);
+  $('eHost').value=ev?ev.fixedHost:'';$('eHost').disabled=!!(ev&&ev.ok&&ev.host!==uid&&!isAdmin());$('eAg').value=ev?ev.agenda.join('\n'):'';$('eCx').checked=!!(ev&&ev.cx);
   $('eDel').hidden=!(ev&&ev.kind==='x');$('sheet').classList.add('on');$('eTitle').focus()}
 const closeAll=()=>['sheet','invS','calS'].forEach(i=>$(i).classList.remove('on'));
 for(const[s,x]of[['sheet','shX'],['invS','invX'],['calS','calX']]){$(x).addEventListener('click',()=>$(s).classList.remove('on'));$(s).addEventListener('click',e=>{if(e.target.id===s)$(s).classList.remove('on')})}
@@ -503,7 +516,10 @@ $('evF').addEventListener('submit',async e=>{e.preventDefault();const isR=editKe
   const o={kind:isR?'r':'x',date:isR?editKey.slice(2):$('eDate').value,title:$('eTitle').value.trim(),time:$('eTime').value,loc:$('eLoc').value.trim(),
     host:$('eHost').value,agenda:$('eAg').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30),cx:$('eCx').checked};
   if(!o.date)return;const key=editKey||('x-'+o.date+'-'+rid(6));
-  if(await w(()=>F.setDoc(gp('events/'+key),o))){$('sheet').classList.remove('on');toast('Opgeslagen')}});
+  const prev=E[key]||{};const merged={...prev,...o};
+  if($('eHost').disabled)merged.host=prev.host||'';
+  else if(o.host!==(prev.host||'')){merged.hostType='vol';merged.hostOk=o.host===uid;if(o.host)merged.decl=(prev.decl||[]).filter(x=>x!==o.host)}
+  if(await w(()=>F.setDoc(gp('events/'+key),merged))){$('sheet').classList.remove('on');toast('Opgeslagen')}});
 
 {const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
