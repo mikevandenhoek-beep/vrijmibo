@@ -153,7 +153,7 @@ textarea{min-height:90px}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
 .checks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:400;font-size:14px}
 .checks input{width:auto;min-height:0}
-.evsel{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.evsel{display:flex;align-items:center;gap:10px;margin-bottom:12px}.evsel[hidden]{display:none}
 </style>
 
 </head>
@@ -227,7 +227,19 @@ textarea{min-height:90px}
       <div style="display:grid;gap:16px">
         <div class="panel"><h3>Wie komen er?</h3><div id="pplWrap"><ul class="people" id="ppl"></ul><p class="muted small" id="pplNote" style="margin:10px 0 0"></p></div>
           <button class="btn ghost sm" data-invite="1" style="margin-top:12px">Iemand uitnodigen</button></div>
-        <div class="panel"><h3>Wat regelen we?</h3><div id="reg"></div></div>
+        <div class="panel"><h3>Eten en regelen</h3><div id="reg"></div></div>
+        <div class="panel"><h3>Kosten van deze borrel</h3><ul class="list" id="evCosts" style="gap:8px;margin-bottom:12px"></ul>
+        <form class="grid" id="costF">
+          <div class="two">
+            <label>Waarvoor<input id="cWhat" maxlength="80" placeholder="Bijv. boodschappen" required></label>
+            <label>Bedrag<input id="cAmt" inputmode="decimal" placeholder="0,00" required></label>
+          </div>
+          <details><summary class="muted small">Iemand anders betaalde of andere verdeling?</summary>
+          <div class="grid" style="margin-top:10px"><label>Betaald door<select id="cBy"></select></label>
+          <div><div style="font-weight:500;margin-bottom:6px">Verdelen over</div><div class="checks" id="cSplit"></div>
+            <small class="muted">Verdeeld naar het aantal personen per huishouden.</small></div></div></details>
+          <button class="btn">Kosten toevoegen</button>
+        </form></div>
         <div class="panel"><h3>Agendapunten</h3><div id="agl"></div></div>
       </div>
     </div>
@@ -275,25 +287,11 @@ textarea{min-height:90px}
 
   <section id="v-kosten" class="view">
     <h2>Kosten</h2>
-    <p class="muted" style="margin-top:-6px;max-width:640px">Houd bij wie wat heeft voorgeschoten. Er gaat hier geen geld rond en er staan geen bankgegevens in: het is alleen een overzicht, zodat jullie af en toe kunnen verrekenen.</p>
-    <div class="hero" style="align-items:start">
+    <p class="muted" style="margin-top:-6px;max-width:640px">Totaaloverzicht van alle borrels. Kosten vul je in bij de borrel zelf (Volgende of Agenda → Regelen). Er gaat hier geen geld rond en er staan geen bankgegevens in.</p>
+    <div style="display:grid;gap:16px;max-width:680px">
       <div style="display:grid;gap:16px">
         <div class="panel"><h3>Saldo</h3><ul class="bal" id="bal"></ul><div id="transfers"></div><div id="settleBox"></div></div>
         <div class="panel"><h3>Openstaande uitgaven</h3><ul class="list" id="costl" style="gap:8px"></ul><details id="oldCosts" hidden style="margin-top:14px"><summary class="muted">Eerder verrekend</summary><ul class="list" id="oldl" style="gap:8px;margin-top:10px"></ul></details></div>
-      </div>
-      <div class="panel">
-        <h3>Uitgave toevoegen</h3>
-        <form class="grid" id="costF">
-          <label>Waarvoor<input id="cWhat" maxlength="80" placeholder="Bijv. wijn en bitterballen" required></label>
-          <div class="two">
-            <label>Bedrag<input id="cAmt" inputmode="decimal" placeholder="0,00" required></label>
-            <label>Datum<input id="cDate" type="date"></label>
-          </div>
-          <label>Betaald door<select id="cBy"></select></label>
-          <div><div style="font-weight:500;margin-bottom:6px">Verdelen over</div><div class="checks" id="cSplit"></div>
-            <small class="muted">Verdeeld naar het aantal personen per huishouden.</small></div>
-          <button class="btn">Toevoegen</button>
-        </form>
       </div>
     </div>
   </section>
@@ -491,21 +489,18 @@ function itemsOf(k){const pl=P[k]||{},it=pl.items||{};const defs=pl.food?[['eten
   for(const[id,x]of Object.entries(it))if(x&&!defs.some(d=>d[0]===id))out.push({id,t:x.t||'',by:x.by||'',o:x.o||9e12});
   return out.sort((a,b)=>a.o-b.o)}
 const eaters=ev=>coming(ev).filter(m=>EAT.get(ev.key+'__'+m.id)?.yes).reduce((t,m)=>t+cnt(ev.key,m.id),0);
-function renderReg(ev){const k=esc(ev.key),pl=P[ev.key]||{},boss=isAdmin()||ev.host===uid;let h='';
+function renderReg(ev){const k=esc(ev.key),pl=P[ev.key]||{},boss=isAdmin()||ev.host===uid;regKey=ev.key;
+  let h=`<p style="margin:0 0 12px">${ev.host===uid?'Jij regelt als host':ev.host?esc(nm(ev.host))+' regelt als host':'De host regelt'} eten, drinken en snacks. Heb jij iets betaald, bijvoorbeeld eten afgehaald? Zet het hieronder bij de kosten.</p>`;
   if(pl.food){const a=EAT.get(ev.key+'__'+uid),y=a?a.yes:null,n=eaters(ev);
     h+=`<div class="eat"><b>Eet je mee?</b><div class="seg"><button class="btn sm ${y===true?'':'ghost'}" data-eat="1" data-k="${k}" aria-pressed="${y===true}">Ja, ik eet mee</button><button class="btn sm ${y===false?'':'ghost'}" data-eat="0" data-k="${k}" aria-pressed="${y===false}">Nee</button></div>
       <div class="small muted">${n} ${n===1?'persoon eet':'personen eten'} mee${boss?` · <button class="lnk" data-food="0" data-k="${k}">Etenspeiling uitzetten</button>`:''}</div></div>`}
   else if(boss)h+=`<button class="btn ghost sm" data-food="1" data-k="${k}" style="margin-bottom:12px">Vraag wie er mee-eet</button>`;
-  h+='<ul class="tasks">'+itemsOf(ev.key).map(x=>{const i=esc(x.id);return `<li><span class="t">${esc(x.t)}</span>
-    ${x.by===uid?`<button class="btn ghost sm" data-claim="" data-id="${i}" data-k="${k}">Toch niet</button>`:!x.by?`<button class="btn sm" data-claim="1" data-id="${i}" data-k="${k}">Ik regel dit</button>`:''}
-    ${boss?`<button class="btn ghost sm" data-rmit="${i}" data-k="${k}" aria-label="Verwijder ${esc(x.t)}">×</button>`:''}
-    <span class="by${x.by===uid?' me':''}">${x.by?(x.by===uid?'Jij regelt dit':esc(nm(x.by))+' regelt dit'):'Nog niemand'}</span></li>`}).join('')+'</ul>';
-  h+=`<form class="addIt" data-k="${k}"><input maxlength="60" placeholder="Taak toevoegen, bijv. ijs of muziek" aria-label="Nieuwe taak"><button class="btn ghost sm">Toevoegen</button></form>`;
-  $('reg').innerHTML=h}
+  $('reg').innerHTML=h;renderEvCosts()}
+let regKey='';
+function renderEvCosts(){if(!regKey)return;const l=COSTS.filter(c=>c.ev===regKey);const tot=l.reduce((a,c)=>a+c.amt,0);
+  $('evCosts').innerHTML=l.length?l.map(c=>costRow(c,!c.done)).join('')+`<li class="small muted" style="list-style:none">Totaal deze borrel: <b>${eur(tot)}</b></li>`:'<p class="muted small" style="margin:0">Nog geen kosten voor deze borrel.</p>'}
 const planRef=k=>gp('plans/'+k);
 const planSet=(k,d)=>w(()=>F.setDoc(planRef(k),d,{merge:true}));
-document.addEventListener('submit',async e=>{const f=e.target;if(!f.classList.contains('addIt'))return;e.preventDefault();const inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;
-  inp.value='';if(!await planSet(f.dataset.k,{items:{['c'+Date.now().toString(36)]:{t,by:'',o:Date.now()}}}))inp.value=t});
 
 // ---- kosten ----
 const eur=c=>(c/100).toLocaleString('nl-NL',{style:'currency',currency:'EUR'});
@@ -516,7 +511,7 @@ function balances(list){const b={};for(const c of list){const w=c.w||{};const W=
 function transfers(b){const d=Object.entries(b).filter(x=>x[1]<-1).map(x=>[x[0],-x[1]]).sort((a,c)=>c[1]-a[1]),cr=Object.entries(b).filter(x=>x[1]>1).sort((a,c)=>c[1]-a[1]);const out=[];let i=0,j=0;
   while(i<d.length&&j<cr.length){const a=Math.min(d[i][1],cr[j][1]);out.push([d[i][0],cr[j][0],a]);d[i][1]-=a;cr[j][1]-=a;if(d[i][1]<=1)i++;if(cr[j][1]<=1)j++}return out}
 function costRow(c,open){const n=Object.keys(c.w||{}).length,p=Object.values(c.w||{}).reduce((a,x)=>a+x,0);const dt=c.date?parse(c.date):null;
-  return `<li class="mrow"><span class="n">${esc(c.what||'Uitgave')}<br><span class="via">${esc(nm(c.by))} betaalde${dt?' · '+dt.getDate()+' '+MON[dt.getMonth()]:''} · ${p} ${p===1?'persoon':'personen'}${n!==p?' ('+n+' huishoudens)':''}</span></span><span class="amt">${eur(c.amt)}</span>
+  return `<li class="mrow"><span class="n">${esc(c.what||'Uitgave')}<br><span class="via">${esc(nm(c.by))} betaalde · ${c.ev?esc(evLabel(c.ev)):dt?dt.getDate()+' '+MON[dt.getMonth()]:''} · ${p} ${p===1?'persoon':'personen'}${n!==p?' ('+n+' huishoudens)':''}</span></span><span class="amt">${eur(c.amt)}</span>
   ${open&&(isAdmin()||c.add===uid)?`<button class="btn ghost sm" data-delc="${esc(c.id)}" aria-label="Verwijder uitgave">×</button>`:''}</li>`}
 function renderCosts(){if(!gid||!loaded.m)return;const open=COSTS.filter(c=>!c.done).sort((a,b)=>String(b.date).localeCompare(String(a.date))),old=COSTS.filter(c=>c.done).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const b=balances(open);const ids=[...new Set([...members().map(m=>m.id),...Object.keys(b)])];
@@ -524,16 +519,17 @@ function renderCosts(){if(!gid||!loaded.m)return;const open=COSTS.filter(c=>!c.d
   const t=transfers(b);
   $('transfers').innerHTML=t.length?'<p class="small muted" style="margin:14px 0 6px">Zo kan het rechtgezet worden:</p><ul class="bal">'+t.map(([a,c,v])=>`<li><span>${esc(nm(a))} → ${esc(nm(c))}</span><b>${eur(v)}</b></li>`).join('')+'</ul>':'<p class="small muted" style="margin:14px 0 0">Alles staat op 0.</p>';
   $('settleBox').innerHTML=isAdmin()&&open.length?'<button class="btn ghost" data-settle="1" style="margin-top:14px;width:100%">Verrekend: zet alles op 0</button>':'';
-  $('costl').innerHTML=open.length?open.map(c=>costRow(c,true)).join(''):'<p class="muted" style="margin:0">Nog geen openstaande uitgaven.</p>';
+  $('costl').innerHTML=open.length?'<li class="small muted" style="list-style:none">Totaal open: <b>'+eur(open.reduce((a,c)=>a+c.amt,0))+'</b></li>'+open.map(c=>costRow(c,true)).join(''):'<p class="muted" style="margin:0">Nog geen openstaande uitgaven.</p>';
   $('oldCosts').hidden=!old.length;$('oldl').innerHTML=old.map(c=>costRow(c,false)).join('');
   if(!$('costF').contains(document.activeElement)){const by=$('cBy').value||uid;$('cBy').innerHTML=members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}${m.id===uid?' (jij)':''}</option>`).join('');$('cBy').value=M[by]?by:uid;
     const was=new Set([...$('cSplit').querySelectorAll('input:not(:checked)')].map(i=>i.value));
     $('cSplit').innerHTML=members().map(m=>`<label><input type="checkbox" value="${esc(m.id)}" ${was.has(m.id)||m.active===false?'':'checked'}> ${esc(m.name)}${sizeOf(m.id)>1?' ('+sizeOf(m.id)+')':''}</label>`).join('');
-    if(!$('cDate').value)$('cDate').value=ymd(new Date())}}
+  }renderEvCosts()}
 $('costF').addEventListener('submit',async e=>{e.preventDefault();const amt=parseAmt($('cAmt').value);if(!amt){toast('Vul een geldig bedrag in');return}
   const wts={};$('cSplit').querySelectorAll('input:checked').forEach(i=>wts[i.value]=sizeOf(i.value));if(!Object.keys(wts).length){toast('Kies over wie het verdeeld wordt');return}
-  const d={by:$('cBy').value||uid,amt,what:$('cWhat').value.trim().slice(0,80),date:$('cDate').value||ymd(new Date()),w:wts,add:uid,at:F.serverTimestamp(),done:false};
-  if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/costs')),d))){$('cWhat').value='';$('cAmt').value='';document.activeElement.blur();toast('Uitgave toegevoegd')}});
+  if(!regKey){toast('Kies eerst een borrel');return}
+  const d={by:$('cBy').value||uid,amt,what:$('cWhat').value.trim().slice(0,80),date:evDate(regKey)||ymd(new Date()),ev:regKey,w:wts,add:uid,at:F.serverTimestamp(),done:false};
+  if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/costs')),d))){$('cWhat').value='';$('cAmt').value='';$('costF').querySelector('details').open=false;document.activeElement.blur();toast('Kosten toegevoegd')}});
 
 // ---- chat ----
 let CH=[];
