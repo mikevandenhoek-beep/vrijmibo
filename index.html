@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vrijmibo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f5b82e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vrijmibo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Een gedeelde planner voor de vrijdagmiddagborrel van een familie of vriendengroep. Iedereen ziet de volgende borrel met datum, locatie en host, is standaard aangemeld en kan zich met één tik afmelden. De host rouleert automatisch, de frequentie is instelbaar en je kunt extra borrels met locatie en agendapunten toevoegen. Warm biergeel ontwerp met een rond bierviltje als blikvanger.">
+<style>
+@font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Nunito;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Nunito;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:Nunito;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2");font-weight:800}
+/* VOICE: gezellig en luchtig, een familielid dat het regelt; korte zinnen, Nederlands.
+   IDEA: een bierviltje op de bar, met daarop wie, waar en wanneer.
+   PICTURE: het grote ronde viltje van de volgende borrel met de afmeldknop eronder.
+   COLOUR and TYPE: biergeel veld, schuimwit papier, donkerbruin inkt, tomaatrood accent; Lilita One + Nunito.
+   LAYOUT: geel kopblok met tabs, viltje en deelnemers naast elkaar, lijsten in één rustige kolom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf0,#1c140c);--ink:light-dark(#2a1a0e,#f6ead6);--mut:light-dark(#7a6450,#b9a38a);
+--gold:light-dark(#f5b82e,#c98a12);--gold2:light-dark(#ffe39a,#3a2a12);--card:light-dark(#ffffff,#271c11);
+--line:light-dark(#efdfc4,#3b2c1c);--red:light-dark(#d93a26,#ff6b52);--ok:light-dark(#2f7d4a,#6fcf8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,4vw,34px);margin-bottom:14px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--gold);color:#2a1a0e;padding:calc(12px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 12px max(5vw,16px,env(safe-area-inset-left))}
+.qr{display:block;width:220px;max-width:100%;aspect-ratio:1;background:#fff;border-radius:12px;padding:10px;margin:6px 0}
+.qr svg{width:100%;height:100%;display:block}
+.linkbox{font-size:13px;word-break:break-all;background:var(--gold2);border-radius:10px;padding:8px 10px}
+.cal{display:grid;gap:10px}
+.top h1{font-size:30px;margin-right:auto}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:#2a1a0e;text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current]{background:#2a1a0e;color:#ffe39a}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.view{display:none}.view.on{display:block}
+.me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--gold2);border-radius:14px;padding:10px 14px;margin-bottom:22px}
+.me select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 10px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.coaster{aspect-ratio:1;max-width:460px;width:100%;margin:0 auto;border-radius:50%;background:var(--card);
+ border:10px solid var(--gold);box-shadow:0 0 0 3px var(--card),0 0 0 7px var(--red),0 18px 40px -18px rgba(60,30,0,.45);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12%;position:relative}
+.coaster .k{font-weight:800;color:var(--red);font-size:15px}
+.coaster .d{font-size:clamp(30px,6vw,46px);margin:6px 0}
+.coaster .w{font-size:17px}
+.coaster .h{margin-top:12px;font-weight:800}
+.coaster .cnt{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 14px;font-weight:800;font-size:14px;white-space:nowrap}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:800;background:var(--ink);color:var(--bg)}
+.btn.big{font-size:18px;padding:14px 22px;width:100%}
+.btn.out{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.actions{display:flex;flex-direction:column;gap:10px;max-width:460px;margin:20px auto 0}
+.status{text-align:center;font-weight:800}
+.status.in{color:var(--ok)}.status.outs{color:var(--red)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 20px}
+.panel h3{font-size:22px;margin-bottom:10px}
+.people{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.people li{border-radius:999px;padding:5px 12px;background:var(--gold2);font-weight:600}
+.people li.x{background:transparent;border:2px dashed var(--line);color:var(--mut);text-decoration:line-through}
+.people li.host{background:var(--ink);color:var(--bg)}
+.agenda{margin:6px 0 0;padding-left:20px}
+.muted{color:var(--mut)}
+.small{font-size:14px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.row.cx{opacity:.55}
+.date{text-align:center;line-height:1.1}
+.date b{display:block;font-family:"Lilita One",sans-serif;font-weight:400;font-size:34px}
+.date span{font-size:14px;font-weight:800;color:var(--red)}
+.row .t{font-weight:800}
+.row .r{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:800;background:var(--gold2)}
+.tag.red{background:var(--red);color:#fff}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.head h2{margin:0}
+form.grid{display:grid;gap:14px;max-width:560px}
+label{display:grid;gap:4px;font-weight:800}
+label small{font-weight:400;color:var(--mut)}
+input,select,textarea{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:8px 12px;width:100%}
+textarea{min-height:90px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.mrow{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.mrow .n{flex:1;font-weight:800}
+.mrow .n.off{color:var(--mut);text-decoration:line-through}
+.mrow .pos{width:28px;text-align:center;font-family:"Lilita One",sans-serif;color:var(--red)}
+.add{display:flex;gap:8px;margin-top:14px;max-width:560px}
+.sheet{position:fixed;inset:0;background:rgba(30,15,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px}
+@media(min-width:700px){.sheet{align-items:center}.sheet .in{border-radius:22px}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:800;display:none;z-index:10;max-width:90vw}
+.note{background:var(--gold2);border-radius:12px;padding:12px 14px;margin-bottom:18px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:70px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:28px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}}
+@media(prefers-reduced-motion:no-preference){.coaster{animation:drop .5s cubic-bezier(.2,1.4,.4,1)}@keyframes drop{from{transform:translateY(-14px) rotate(-8deg);opacity:0}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Vrijmibo</h1>
+  <nav class="tabs" aria-label="Onderdelen">
+    <a href="#borrel">Volgende</a><a href="#agenda">Agenda</a><a href="#team">Familie</a><a href="#instellingen">Instellingen</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div id="msg" class="note" hidden></div>
+  <div class="note" id="iosTip" hidden><b>Tip:</b> tik onderaan op het deel-icoon en kies <b>Zet op beginscherm</b>. Dan staat Vrijmibo als app op je telefoon. <button class="btn ghost sm" id="iosX" style="margin-left:6px">Begrepen</button></div>
+  <div class="me" id="mebar">
+    <span>Wie ben jij?</span>
+    <select id="meSel" aria-label="Kies jezelf"></select>
+    <span class="muted small">Dit onthoudt de app op dit apparaat.</span>
+  </div>
+  <p id="meLine" class="small muted" hidden style="margin:-8px 0 18px">Je bent <b id="meName"></b>. <a href="#" id="meChange" style="color:inherit">Wijzigen</a></p>
+
+  <section id="v-borrel" class="view">
+    <div class="hero">
+      <div>
+        <div class="coaster" id="coaster"><div class="k">Eerstvolgende borrel</div><div class="d disp">Laden…</div></div>
+        <div class="actions" id="actions"></div>
+      </div>
+      <div style="display:grid;gap:16px">
+        <div class="panel"><h3>Wie komen er?</h3><ul class="people" id="ppl"></ul><p class="muted small" style="margin:10px 0 0">Iedereen is standaard aangemeld. Doorgestreept is afgemeld.</p></div>
+        <div class="panel" id="agp"><h3>Agendapunten</h3><div id="agl"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-agenda" class="view">
+    <div class="head"><h2>Agenda</h2><button class="btn" id="newEv">Extra borrel toevoegen</button></div>
+    <ul class="list" id="evl"></ul>
+  </section>
+
+  <section id="v-team" class="view">
+    <h2>Familie &amp; hostrooster</h2>
+    <p class="muted">De host rouleert in deze volgorde. Wie op pauze staat, slaat een beurt over maar blijft in de lijst.</p>
+    <div id="ml" style="display:grid;gap:8px;max-width:560px"></div>
+    <form class="add" id="addM"><input id="mName" placeholder="Naam van een familielid" aria-label="Naam" maxlength="40" required><button class="btn">Toevoegen</button></form>
+  </section>
+
+  <section id="v-instellingen" class="view">
+    <h2>Instellingen</h2>
+    <form class="grid" id="setF">
+      <label>Naam van de borrel<input id="sName" maxlength="40"></label>
+      <div class="two">
+        <label>Dag<select id="sDay"><option value="1">Maandag</option><option value="2">Dinsdag</option><option value="3">Woensdag</option><option value="4">Donderdag</option><option value="5">Vrijdag</option><option value="6">Zaterdag</option><option value="0">Zondag</option></select></label>
+        <label>Hoe vaak<select id="sEvery"><option value="1">Elke week</option><option value="2">Om de week</option><option value="3">Elke 3 weken</option><option value="4">Elke 4 weken</option></select></label>
+      </div>
+      <div class="two">
+        <label>Begintijd<input id="sTime" type="time"></label>
+        <label>Eerste borrel vanaf<input id="sStart" type="date"><small>Hier telt de rotatie vanaf.</small></label>
+      </div>
+      <label>Standaardlocatie<input id="sLoc" maxlength="80" placeholder="Bijv. bij oma in de tuin"></label>
+      <button class="btn">Opslaan</button>
+    </form>
+    <div class="panel" style="max-width:560px;margin-top:28px" id="invite">
+      <h3>Familie uitnodigen</h3>
+      <div id="invBody"></div>
+    </div>
+    <div class="panel" style="max-width:560px;margin-top:20px">
+      <h3>Koppeling (eenmalig)</h3>
+      <p id="syncState" style="margin-top:0"></p>
+      <form class="grid" id="syncF">
+        <label>Groepscode<input id="gCode" maxlength="40" placeholder="bijv. familie-jansen-7k2" autocapitalize="off"><small>Iedereen met dezelfde code ziet dezelfde planning.</small></label>
+        <label>Firebase-configuratie<textarea id="fbCfg" placeholder='{"apiKey":"…","projectId":"…","appId":"…"}' autocapitalize="off" spellcheck="false"></textarea><small>Eenmalig in te vullen; staat in de handleiding.</small></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn">Koppelen</button><button type="button" class="btn ghost" id="syncOff">Alleen op dit toestel</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in">
+  <div class="head"><h2 id="shT">Borrel bewerken</h2><button class="btn ghost sm" id="shX">Sluiten</button></div>
+  <form class="grid" id="evF">
+    <label>Titel<input id="eTitle" maxlength="60" placeholder="Vrijmibo"></label>
+    <div class="two"><label>Datum<input id="eDate" type="date" required></label><label>Tijd<input id="eTime" type="time"></label></div>
+    <label>Locatie<input id="eLoc" maxlength="80"></label>
+    <label>Host<select id="eHost"></select></label>
+    <label>Agendapunten<textarea id="eAg" placeholder="Eén punt per regel, bijv. Verjaardag van opa"></textarea></label>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="eCx" style="width:22px;min-height:22px"> Deze borrel gaat niet door</label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn">Opslaan</button><button type="button" class="btn ghost" id="eDel" hidden>Verwijderen</button></div>
+  </form>
+</div></div>
+<div class="sheet" id="calS" role="dialog" aria-modal="true" aria-labelledby="calT"><div class="in">
+  <div class="head"><h2 id="calT">In je agenda zetten?</h2><button class="btn ghost sm" id="calX">Nee, bedankt</button></div>
+  <p id="calInfo" style="margin-top:0"></p>
+  <div class="cal" id="calBtns"></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="firebase.js"></script>
+<script src="qrcode.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const DAYS=['zo','ma','di','wo','do','vr','za'];
+const MON=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const longDate=d=>d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+const DEF={name:'Vrijmibo',day:5,every:1,time:'16:30',start:ymd(new Date()),loc:''};
+
+let db=null,S={...DEF},M={},E={},A=new Set(),loaded={s:0,m:0,e:0,a:0},canWrite=true,editKey=null;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let me=ls.get('vrijmibo.me')||'';
+
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)}
+function note(t){const el=$('msg');el.hidden=!t;el.textContent=t||''}
+async function w(fn){if(!db){toast('Nog aan het laden, probeer het zo nog eens');return false}
+  try{await fn();return true}catch(e){toast(e&&e.code==='permission-denied'?'Geen toegang tot de gedeelde planning. Controleer de Firebase-regels.':'Opslaan lukte niet, controleer je internet');return false}}
+
+const members=()=>Object.entries(M).map(([id,m])=>({id,...m})).sort((a,b)=>(a.order??0)-(b.order??0));
+const rota=()=>members().filter(m=>m.active!==false);
+const nm=id=>M[id]?.name||'Onbekend';
+
+function occurrences(n){
+  const out=[];const N=Math.max(1,+S.every||1);let a=parse(S.start||DEF.start);
+  while(a.getDay()!==+S.day)a=addDays(a,1);
+  const t=parse(ymd(new Date()));let d=a;
+  if(t>a){const k=Math.ceil(diff(a,t)/(7*N));d=addDays(a,k*7*N)}
+  const r=rota();
+  for(let i=0;i<n;i++){const idx=Math.round(diff(a,d)/(7*N));const key='r-'+ymd(d);const o=E[key]||{};
+    out.push({key,kind:'r',date:ymd(d),time:o.time||S.time,loc:o.loc||S.loc,title:o.title||S.name||'Vrijmibo',
+      host:o.host||(r.length?r[idx%r.length].id:''),agenda:o.agenda||[],cx:!!o.cx});
+    d=addDays(d,7*N)}
+  return out}
+function upcoming(){
+  const today=ymd(new Date());const list=occurrences(10);const last=list[list.length-1].date;
+  for(const[key,o]of Object.entries(E)){if(o.kind==='x'&&o.date>=today&&o.date<=last)list.push({key,kind:'x',date:o.date,time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Extra borrel',host:o.host||'',agenda:o.agenda||[],cx:!!o.cx})}
+  return list.sort((x,y)=>x.date.localeCompare(y.date)||String(x.time).localeCompare(String(y.time)))}
+const isOut=(k,m)=>A.has(k+'__'+m);
+const coming=ev=>members().filter(m=>!isOut(ev.key,m.id));
+
+const evStart=ev=>{const[h,mi]=String(ev.time||'16:30').split(':').map(Number);const d=parse(ev.date);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h||16,mi||0)};
+function icsText(ev){const s=evStart(ev),e=new Date(s.getTime()+3*36e5);
+  const f=x=>`${x.getUTCFullYear()}${pad(x.getUTCMonth()+1)}${pad(x.getUTCDate())}T${pad(x.getUTCHours())}${pad(x.getUTCMinutes())}00Z`;
+  const t=v=>String(v||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vrijmibo//NL','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+    'UID:vrijmibo-'+ev.key+'@vrijmibo','DTSTAMP:'+f(new Date()),'DTSTART:'+f(s),'DTEND:'+f(e),'SUMMARY:'+t(ev.title),'LOCATION:'+t(ev.loc),
+    'DESCRIPTION:'+t('Host: '+(ev.host?nm(ev.host):'nog niemand')+(ev.agenda.length?'\n'+ev.agenda.join('\n'):'')),
+    'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:'+t(ev.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+const IS_APK=location.host==='appassets.androidplatform.net';
+let calEv=null;
+function openCal(key,why){const ev=upcoming().find(x=>x.key===key);if(!ev)return;calEv=ev;
+  $('calInfo').textContent=(why?why+' ':'')+longDate(parse(ev.date))+', '+ev.time+' uur'+(ev.loc?' · '+ev.loc:'');
+  const and=IS_APK&&window.VrijmiboAndroid;
+  $('calBtns').innerHTML=(and?'<button class="btn big" data-cal="android">Zet in mijn agenda</button>':'<button class="btn big" data-cal="ics">Apple-agenda of Outlook</button>')+
+    `<a class="btn big ghost" style="text-align:center;text-decoration:none" href="${calLink(ev)}" target="_blank" rel="noopener">Google Agenda</a>`;
+  $('calS').classList.add('on')}
+const closeCal=()=>$('calS').classList.remove('on');
+$('calX').addEventListener('click',closeCal);
+$('calS').addEventListener('click',e=>{if(e.target.id==='calS')closeCal()});
+function addCal(kind){const ev=calEv;if(!ev)return;
+  if(kind==='android'){const s=evStart(ev);try{window.VrijmiboAndroid.addToCalendar(ev.title,ev.loc||'','Host: '+(ev.host?nm(ev.host):'nog niemand'),s.getTime(),s.getTime()+3*36e5)}catch(e){toast('Agenda openen lukte niet')}}
+  else if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(icsText(ev))}
+  else{const blob=new Blob([icsText(ev)],{type:'text/calendar;charset=utf-8'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='vrijmibo-'+ev.date+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  closeCal()}
+function calLink(ev){const[h,mi]=String(ev.time||'16:30').split(':').map(Number);const d=parse(ev.date);
+  const s=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h||16,mi||0),e=new Date(s.getTime()+3*36e5);
+  const f=x=>`${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.title)+'&dates='+f(s)+'/'+f(e)+'&location='+encodeURIComponent(ev.loc||'')}
+
+function renderMe(){const ms=members();const sel=$('meSel');
+  sel.innerHTML='<option value="">Kies je naam…</option>'+ms.map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')+'<option value="__new">+ Ik sta er nog niet bij</option>';
+  $('mebar').style.display=ms.length&&!(me&&M[me])?'flex':'none';$('meLine').hidden=!(me&&M[me]);if(me&&M[me])$('meName').textContent=M[me].name}
+
+function renderNext(){
+  const c=$('coaster'),act=$('actions');
+  if(!loaded.s||!loaded.m){return}
+  const ev=upcoming().find(e=>!e.cx);
+  if(!members().length){c.innerHTML='<div class="k">Welkom</div><div class="d disp">Nog niemand</div><div class="w">Voeg eerst je familie toe bij Familie.</div>';act.innerHTML='<a class="btn big" href="#team" style="text-align:center;text-decoration:none">Familie toevoegen</a>';$('ppl').innerHTML='';$('agl').innerHTML='<p class="muted">Nog geen punten.</p>';return}
+  const d=parse(ev.date);const ppl=coming(ev);
+  c.innerHTML=`<div class="k">${ev.date===ymd(new Date())?'Vandaag!':esc(ev.title)}</div><div class="d disp">${esc(longDate(d))}</div>
+   <div class="w">${esc(ev.time)} uur${ev.loc?' · '+esc(ev.loc):''}</div><div class="h">Host: ${esc(ev.host?nm(ev.host):'nog niemand')}</div>
+   <div class="cnt">${ppl.length} van ${members().length} komen</div>`;
+  let h='';
+  if(me&&M[me]){const out=isOut(ev.key,me);
+    h+=`<div class="status ${out?'outs':'in'}">${out?'Je bent afgemeld':'Je bent aangemeld'}${ev.host===me?' en jij bent de host':''}</div>`;
+    h+=`<button class="btn big ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Toch aanmelden':'Afmelden'}</button>`}
+  else h+='<div class="status">Kies hierboven wie je bent om je af te melden.</div>';
+  h+=`<div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" data-ed="${esc(ev.key)}">Bewerken</button><button class="btn ghost" style="flex:1" data-calk="${esc(ev.key)}">In mijn agenda</button></div>`;
+  act.innerHTML=h;
+  $('ppl').innerHTML=members().map(m=>`<li class="${isOut(ev.key,m.id)?'x':ev.host===m.id?'host':''}">${esc(m.name)}${ev.host===m.id?' · host':''}</li>`).join('');
+  $('agl').innerHTML=ev.agenda.length?'<ul class="agenda">'+ev.agenda.map(a=>`<li>${esc(a)}</li>`).join('')+'</ul>':'<p class="muted" style="margin:0">Nog geen punten. Voeg ze toe via Bewerken.</p>'}
+
+function renderAgenda(){
+  if(!loaded.s||!loaded.m)return;
+  $('evl').innerHTML=upcoming().map(ev=>{const d=parse(ev.date);const n=coming(ev).length;const out=me&&M[me]&&isOut(ev.key,me);
+    return `<li class="row${ev.cx?' cx':''}"><div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div>
+    <div><div class="t">${esc(ev.title)} ${ev.kind==='x'?'<span class="tag">extra</span>':''} ${ev.cx?'<span class="tag red">gaat niet door</span>':''}</div>
+    <div class="small">${esc(ev.time)} uur${ev.loc?' · '+esc(ev.loc):''}</div>
+    <div class="small muted">Host: ${esc(ev.host?nm(ev.host):'nog niemand')} · ${n} aangemeld${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
+    <div class="r">${me&&M[me]&&!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button>`:''}${!ev.cx?`<button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>`:''}<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button></div></li>`}).join('')}
+
+function renderTeam(){
+  if(!loaded.m)return;const ms=members();const r=rota();
+  $('ml').innerHTML=ms.length?ms.map((m,i)=>`<div class="mrow"><span class="pos">${m.active===false?'–':r.findIndex(x=>x.id===m.id)+1}</span><span class="n${m.active===false?' off':''}">${esc(m.name)}</span>
+    <button class="btn ghost sm" data-up="${esc(m.id)}" ${i?'':'disabled'} aria-label="Omhoog">↑</button><button class="btn ghost sm" data-dn="${esc(m.id)}" ${i<ms.length-1?'':'disabled'} aria-label="Omlaag">↓</button>
+    <button class="btn ghost sm" data-act="${esc(m.id)}">${m.active===false?'Actief':'Pauze'}</button><button class="btn ghost sm" data-del="${esc(m.id)}" aria-label="Verwijder ${esc(m.name)}">✕</button></div>`).join('')
+   :'<p class="muted">Nog niemand toegevoegd. Voeg hieronder het eerste familielid toe.</p>'}
+
+function fillSettings(){if($('setF').contains(document.activeElement))return;
+  $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||''}
+
+function render(){renderMe();renderNext();renderAgenda();renderTeam();fillSettings();document.querySelector('.top h1').textContent=S.name||'Vrijmibo'}
+
+function route(){const v=(location.hash||'#borrel').slice(1);const ok=['borrel','agenda','team','instellingen'].includes(v)?v:'borrel';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
+  document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok))}
+addEventListener('hashchange',route);route();
+
+$('meSel').addEventListener('change',async e=>{let v=e.target.value;
+  if(v==='__new'){const n=(prompt('Hoe heet je?')||'').trim().slice(0,40);if(!n){render();return}
+    const max=Math.max(-1,...members().map(m=>m.order??0));let ref=null;
+    if(!await w(async()=>{ref=await db.collection('members').add({name:n,order:max+1,active:true})})){render();return}v=ref.id;toast('Welkom '+n+'!')}
+  me=v;ls.set('vrijmibo.me',me);render()});
+$('meChange').addEventListener('click',e=>{e.preventDefault();me='';ls.set('vrijmibo.me','');render()});
+{const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ if(ios&&!standalone&&ls.get('vrijmibo.iosTip')!=='1')$('iosTip').hidden=false;
+ $('iosX').addEventListener('click',()=>{$('iosTip').hidden=true;ls.set('vrijmibo.iosTip','1')})}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(ds.tg){const k=ds.tg;const ref=db&&db.doc('absences/'+k+'__'+me);b.disabled=true;
+    if(isOut(k,me)){if(await w(()=>ref.delete()))openCal(k,'Je bent aangemeld!')}else await w(()=>ref.set({ev:k,m:me}));b.disabled=false}
+  else if(ds.calk)openCal(ds.calk);
+  else if(ds.cal)addCal(ds.cal);
+  else if(ds.share)shareInvite();
+  else if(ds.copy)copyInvite();
+  else if(ds.ed)openEv(ds.ed);
+  else if(ds.up||ds.dn){const ms=members();const i=ms.findIndex(m=>m.id===(ds.up||ds.dn));const j=ds.up?i-1:i+1;if(j<0||j>=ms.length)return;
+    const a=ms[i],c=ms[j];await w(async()=>{await db.doc('members/'+a.id).update({order:c.order??j});await db.doc('members/'+c.id).update({order:a.order??i})})}
+  else if(ds.act){const m=M[ds.act];await w(()=>db.doc('members/'+ds.act).update({active:m.active===false}))}
+  else if(ds.del){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker?';setTimeout(()=>{b.dataset.sure='';b.textContent='✕'},3000);return}
+    await w(()=>db.doc('members/'+ds.del).delete())}});
+
+$('addM').addEventListener('submit',async e=>{e.preventDefault();const n=$('mName').value.trim();if(!n)return;
+  const max=Math.max(-1,...members().map(m=>m.order??0));
+  if(await w(()=>db.collection('members').add({name:n,order:max+1,active:true}))){$('mName').value='';toast(n+' is toegevoegd')}});
+
+$('setF').addEventListener('submit',async e=>{e.preventDefault();
+  const s={name:$('sName').value.trim()||'Vrijmibo',day:+$('sDay').value,every:+$('sEvery').value,time:$('sTime').value||'16:30',start:$('sStart').value||ymd(new Date()),loc:$('sLoc').value.trim()};
+  if(await w(()=>db.doc('settings/main').set(s))){document.activeElement.blur();toast('Instellingen opgeslagen')}});
+
+function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):null;
+  $('shT').textContent=ev?'Borrel bewerken':'Extra borrel';
+  $('eTitle').value=ev?ev.title:'Extra borrel';$('eDate').value=ev?ev.date:ymd(new Date());$('eDate').disabled=!!(ev&&ev.kind==='r');
+  $('eTime').value=ev?ev.time:S.time;$('eLoc').value=ev?ev.loc:S.loc;
+  $('eHost').innerHTML='<option value="">Nog niemand</option>'+members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  $('eHost').value=ev?ev.host:(me||'');$('eAg').value=ev?ev.agenda.join('\n'):'';$('eCx').checked=!!(ev&&ev.cx);
+  $('eDel').hidden=!(ev&&ev.kind==='x');$('sheet').classList.add('on');$('eTitle').focus()}
+const closeEv=()=>{$('sheet').classList.remove('on');editKey=null};
+$('shX').addEventListener('click',closeEv);
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeEv()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeEv();closeCal()}});
+$('newEv').addEventListener('click',()=>openEv(null));
+$('eDel').addEventListener('click',async()=>{if(editKey&&await w(()=>db.doc('events/'+editKey).delete())){closeEv();toast('Borrel verwijderd')}});
+$('evF').addEventListener('submit',async e=>{e.preventDefault();const isR=editKey&&editKey.startsWith('r-');
+  const o={kind:isR?'r':'x',date:isR?editKey.slice(2):$('eDate').value,title:$('eTitle').value.trim(),time:$('eTime').value,loc:$('eLoc').value.trim(),
+    host:$('eHost').value,agenda:$('eAg').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30),cx:$('eCx').checked};
+  if(!o.date)return;const key=editKey||('x-'+o.date+'-'+Math.random().toString(36).slice(2,8));
+  if(await w(()=>db.doc('events/'+key).set(o))){closeEv();toast('Opgeslagen')}});
+
+// ---- Opslag: lokaal op het toestel, of gedeeld via Firebase Firestore ----
+function LocalDB(){
+  const KEY='vrijmibo.data';let data={};try{data=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  const subs=new Set();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+  const meta={fromCache:false,hasPendingWrites:false};
+  const dsnap=p=>({id:p.split('/').pop(),exists:p in data,data:()=>data[p],metadata:meta});
+  const qsnap=c=>{const docs=Object.keys(data).filter(p=>p.slice(0,p.lastIndexOf('/'))===c).sort().map(dsnap);return{docs,size:docs.length,empty:!docs.length,metadata:meta}};
+  const fire=()=>subs.forEach(f=>f());
+  const docRef=p=>({id:p.split('/').pop(),path:p,
+    async set(v){data[p]=JSON.parse(JSON.stringify(v));save();fire()},
+    async update(v){if(!(p in data))throw{code:'not-found'};data[p]={...data[p],...JSON.parse(JSON.stringify(v))};save();fire()},
+    async delete(){delete data[p];save();fire()},
+    onSnapshot(n){const f=()=>n(dsnap(p));subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}});
+  return{doc:docRef,collection:c=>({path:c,doc:id=>docRef(c+'/'+(id||Math.random().toString(36).slice(2,12))),
+    async add(v){const r=docRef(c+'/'+Math.random().toString(36).slice(2,12));await r.set(v);return r},
+    onSnapshot(n){const f=()=>n(qsnap(c));subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}})}}
+function FireDB(cfg,group){
+  const F=window.FB;const app=F.initializeApp(cfg);const fs=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
+  const pre='groups/'+group+'/';
+  const wrapD=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
+  const docRef=p=>{const r=F.doc(fs,pre+p);return{id:r.id,path:p,set:v=>F.setDoc(r,v),update:v=>F.updateDoc(r,v),delete:()=>F.deleteDoc(r),
+    onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},s=>n(wrapD(s)),e)}};
+  return{doc:docRef,collection:c=>{const cr=F.collection(fs,pre+c);return{path:c,doc:id=>docRef(c+'/'+(id||Math.random().toString(36).slice(2,12))),
+    add:v=>F.addDoc(cr,v),
+    onSnapshot:(n,e)=>F.onSnapshot(cr,{includeMetadataChanges:true},q=>{const docs=q.docs.map(wrapD);n({docs,size:docs.length,empty:!docs.length,metadata:q.metadata})},e)}}}}
+
+function syncCfg(){let c=null;try{c=JSON.parse(ls.get('vrijmibo.sync')||'null')}catch(e){}
+  if(c===null&&window.VRIJMIBO_CONFIG&&window.VRIJMIBO_CONFIG.firebase)c=window.VRIJMIBO_CONFIG;return c&&c.firebase&&c.group?c:null}
+const cleanCode=s=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').slice(0,40);
+function fillSync(){const c=syncCfg();
+  $('syncState').innerHTML=c?'Gedeeld via groep <b>'+esc(c.group)+'</b>. Iedereen met deze code ziet dezelfde planning.':'Nu alleen op dit toestel opgeslagen. Vul een groepscode en de Firebase-configuratie in om met je familie te delen.';
+  const bk=(window.VRIJMIBO_CONFIG||{}).firebase;$('gCode').value=c?c.group:'';$('fbCfg').value=c?JSON.stringify(c.firebase):(bk?JSON.stringify(bk):'')}
+function parseCfg(t){t=String(t).trim();if(!t)return null;const m=t.match(/\{[\s\S]*\}/);if(!m)return null;let s=m[0];
+  try{return JSON.parse(s)}catch(e){}
+  try{s=s.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*}/g,'}');return JSON.parse(s)}catch(e){return null}}
+$('syncF').addEventListener('submit',e=>{e.preventDefault();const g=cleanCode($('gCode').value);const f=parseCfg($('fbCfg').value);
+  if(!g){toast('Vul een groepscode in');return}if(!f||!f.apiKey||!f.projectId){toast('De Firebase-configuratie klopt niet');return}
+  ls.set('vrijmibo.sync',JSON.stringify({group:g,firebase:f}));location.reload()});
+$('syncOff').addEventListener('click',()=>{ls.set('vrijmibo.sync','false');location.reload()});
+
+// ---- Uitnodigen: één link die de app opent én meteen aan de familie koppelt ----
+const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+(function join(){const q=new URLSearchParams(location.search);const j=q.get('join');if(!j)return;
+  try{const c=JSON.parse(b64d(j));if(c&&c.group&&c.firebase&&c.firebase.apiKey){ls.set('vrijmibo.sync',JSON.stringify({group:cleanCode(c.group),firebase:c.firebase}));setTimeout(()=>toast('Welkom! Je bent gekoppeld aan de familie.'),600)}}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}})();
+function siteUrl(){const c=window.VRIJMIBO_CONFIG||{};if(c.siteUrl)return c.siteUrl;if(!IS_APK&&location.protocol==='https:')return location.origin+location.pathname;return ''}
+function inviteUrl(){const c=syncCfg(),u=siteUrl();if(!c||!u)return '';return u+'?join='+b64e(JSON.stringify({group:c.group,firebase:c.firebase}))}
+function qrSvg(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}
+function fillInvite(){const u=inviteUrl(),c=syncCfg();let h='';
+  if(!c)h='<p class="muted" style="margin:0">Koppel eerst hieronder de app (eenmalig). Daarna krijg je hier een uitnodigingslink voor de familie.</p>';
+  else if(!u)h='<p class="muted" style="margin:0">De online versie is nog niet ingesteld. Zodra die er is, verschijnt hier de uitnodigingslink.</p>';
+  else h=`<p style="margin-top:0">Stuur deze link in de familie-app. Op iPhone en Android opent hij direct de borrelplanner, al gekoppeld. Via het deelmenu zet je hem op je beginscherm als app.</p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" data-share="1">Delen via WhatsApp e.d.</button><button class="btn ghost" data-copy="1">Link kopiëren</button></div>
+   <div class="qr" role="img" aria-label="QR-code met de uitnodigingslink">${qrSvg(u)}</div><p class="muted small" style="margin:0">Of laat iemand naast je deze QR-code scannen met de camera.</p>`;
+  $('invBody').innerHTML=h}
+const inviteText=()=>'Doe je mee met de '+(S.name||'Vrijmibo')+'? Open de planner, zie wanneer en waar, en meld je af als je niet kunt: '+inviteUrl();
+async function shareInvite(){const u=inviteUrl();if(!u)return;
+  if(navigator.share&&!IS_APK){try{await navigator.share({title:S.name||'Vrijmibo',text:inviteText()});return}catch(e){if(e&&e.name==='AbortError')return}}
+  location.href='https://wa.me/?text='+encodeURIComponent(inviteText())}
+async function copyInvite(){const u=inviteUrl();try{await navigator.clipboard.writeText(u);toast('Link gekopieerd')}catch(e){prompt('Kopieer deze link',u)}}
+if('serviceWorker' in navigator&&!IS_APK&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+(()=>{
+  fillSync();fillInvite();fillSettings();
+  if(!syncCfg()&&!IS_APK&&ls.get('vrijmibo.sync')!=='false')note('Welkom bij Vrijmibo! Open de uitnodigingslink die je van je familie kreeg, dan zie je jullie planning.');const c=syncCfg();
+  let timer=null;
+  if(c&&window.FB){try{db=FireDB(c.firebase,cleanCode(c.group))}catch(e){db=null;note('Koppelen met Firebase lukte niet. Controleer de configuratie onder Instellingen.')}
+    timer=setTimeout(()=>note('De gedeelde planning laadt nog niet. Controleer je internetverbinding.'),10000)}
+  if(!db)db=LocalDB();
+  const done=(k,snap)=>{loaded[k]=1;if(!snap.metadata.fromCache&&loaded.s&&loaded.m&&loaded.e&&loaded.a){clearTimeout(timer);note('')}render()};
+  const fail=e=>{clearTimeout(timer);note(e&&e.code==='permission-denied'?'Geen toegang tot de gedeelde planning. Controleer de Firebase-regels (zie handleiding).':'De gedeelde gegevens zijn nu niet bereikbaar.')};
+  db.doc('settings/main').onSnapshot(s=>{S=s.exists?{...DEF,...s.data()}:{...DEF};done('s',s)},fail);
+  db.collection('members').onSnapshot(q=>{M={};q.docs.forEach(d=>M[d.id]=d.data());if(me&&!M[me]&&!q.metadata.fromCache){me='';ls.set('vrijmibo.me','')}done('m',q)},fail);
+  db.collection('events').onSnapshot(q=>{E={};q.docs.forEach(d=>E[d.id]=d.data());done('e',q)},fail);
+  db.collection('absences').onSnapshot(q=>{A=new Set(q.docs.map(d=>d.id));done('a',q)},fail);
+})();
+}
+</script>
+</body>
+</html>

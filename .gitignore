@@ -1,0 +1,9 @@
+*.keystore
+*.jks
+*.apk
+*.idsig
+android/assets/
+android/obj/
+android/bin/
+android/config.local.js
+android/src/nl/vrijmibo/app/R.java
