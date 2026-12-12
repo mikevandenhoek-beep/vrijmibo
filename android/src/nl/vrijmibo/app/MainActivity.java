@@ -20,12 +20,13 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String HOST = "mikevandenhoek-beep.github.io";
     static final String START = "https://" + HOST + "/vrijmibo/";
-    static final int SHELL_VERSION = 12;
+    static final int SHELL_VERSION = 13;
+    static volatile boolean visible = false;
     WebView web;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(0xFFC98A12);
+        if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(0xFF12372C);
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -49,12 +50,22 @@ public class MainActivity extends Activity {
         if (b != null) web.restoreState(b);
         else if (data != null && HOST.equals(data.getHost()) && !String.valueOf(data.getPath()).endsWith(".apk")) web.loadUrl(data.toString());
         else web.loadUrl(START);
+        if (getSharedPreferences(ChatCheckService.PREFS, MODE_PRIVATE).contains("sync")) ChatCheckService.schedule(this);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        visible = true;
+        // App open = alles gezien: meldingen (en daarmee de stip op het icoon) weghalen.
+        try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancelAll(); } catch (Exception e) { }
+    }
+
+    @Override protected void onPause() { super.onPause(); visible = false; }
+
     void offline(WebView v) {
-        v.loadData("<html><body style='font-family:sans-serif;padding:32px;background:#fffaf0;color:#2a1a0e'>"
+        v.loadData("<html><body style='font-family:sans-serif;padding:32px;background:#f6f2ea;color:#1d2a24'>"
             + "<h2>Geen verbinding</h2><p>Vrijmibo heeft internet nodig. Controleer je verbinding.</p>"
-            + "<p><a href='" + START + "' style='font-weight:bold;color:#d93a26'>Opnieuw proberen</a></p></body></html>",
+            + "<p><a href='" + START + "' style='font-weight:bold;color:#12372c'>Opnieuw proberen</a></p></body></html>",
             "text/html", "utf-8");
     }
 
@@ -62,6 +73,21 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public int version() { return SHELL_VERSION; }
+
+        /** De webapp geeft door welke groepen je hebt en wat je al gelezen hebt, voor de achtergrondcheck. */
+        @JavascriptInterface
+        public void setSync(String json) {
+            android.content.SharedPreferences sp = getSharedPreferences(ChatCheckService.PREFS, MODE_PRIVATE);
+            boolean first = !sp.contains("sync");
+            sp.edit().putString("sync", json).remove("refreshToken").apply();
+            ChatCheckService.schedule(MainActivity.this);
+            if (first && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() { public void run() {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+                }});
+            }
+        }
 
         @JavascriptInterface
         public void addToCalendar(String title, String location, String description, double begin, double end) {

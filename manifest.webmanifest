@@ -1,13 +1,13 @@
 {
   "name": "Vrijmibo",
   "short_name": "Vrijmibo",
-  "description": "Borrelplanner voor de familie",
+  "description": "Borrels plannen met je eigen gezelschap",
   "lang": "nl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fffaf0",
-  "theme_color": "#f5b82e",
+  "background_color": "#f6f2ea",
+  "theme_color": "#12372c",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},

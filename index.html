@@ -5,126 +5,134 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vrijmibo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f5b82e">
+<meta name="theme-color" content="#12372c">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vrijmibo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Een planner voor de vrijdagmiddagborrel van je eigen groep. Maak een groep, nodig mensen uit met een link, zie de volgende borrel met datum, locatie en host, en meld je met één tik af. De host rouleert automatisch, de frequentie is instelbaar en je kunt extra borrels met locatie en agendapunten toevoegen. Warm biergeel ontwerp met een rond bierviltje als blikvanger.">
+<meta name="description" content="Een planner voor de vrijdagmiddagborrel van je eigen groep. Maak een groep, nodig mensen uit met een link, zie de volgende borrel met datum, locatie en host, en meld je met één tik af. De host rouleert automatisch, de frequentie is instelbaar en je kunt extra borrels met locatie en agendapunten toevoegen. Stijlvol ontwerp in diep smaragdgroen en champagnegoud, met een rond medaillon voor de volgende borrel.">
 <style>
-@font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400}
-@font-face{font-family:Nunito;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2");font-weight:400}
-@font-face{font-family:Nunito;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2");font-weight:600}
-@font-face{font-family:Nunito;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2");font-weight:800}
-/* VOICE: gezellig en luchtig, iemand uit de groep die het regelt; korte zinnen, Nederlands.
-   IDEA: een bierviltje op de bar, met daarop wie, waar en wanneer.
-   PICTURE: het grote ronde viltje van de volgende borrel met de afmeldknop eronder.
-   COLOUR and TYPE: biergeel veld, schuimwit papier, donkerbruin inkt, tomaatrood accent; Lilita One + Nunito.
-   LAYOUT: geel kopblok met tabs, viltje en deelnemers naast elkaar, lijsten in één rustige kolom. */
+/* VOICE: ingetogen en gastvrij, als een gastheer van een besloten club; korte, warme zinnen.
+   IDEA: de uitnodigingskaart van een members' club: diep groen, champagne, fijne gouden lijnen.
+   PICTURE: een rond medaillon met dubbele gouden rand voor de eerstvolgende borrel.
+   COLOUR and TYPE: smaragd #12372c dominant, ivoor als papier, champagnegoud als lijn, bordeaux alleen voor afmelden; Cormorant Garamond + Manrope.
+   LAYOUT: smaragden kopband, medaillon met acties, rustige kaarten met haarlijnen in één kolom. */
+@font-face{font-family:"Cormorant Garamond";src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Cormorant Garamond";src:url(fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Cormorant Garamond";src:url(fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2");font-weight:500;font-style:italic}
+@font-face{font-family:"Cormorant Garamond";src:url(fonts/cormorant-garamond-latin-600-italic.woff2) format("woff2");font-weight:600;font-style:italic}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700}
 :root{color-scheme:light dark;
---bg:light-dark(#fffaf0,#1c140c);--ink:light-dark(#2a1a0e,#f6ead6);--mut:light-dark(#7a6450,#b9a38a);
---gold:light-dark(#f5b82e,#c98a12);--gold2:light-dark(#ffe39a,#3a2a12);--card:light-dark(#ffffff,#271c11);
---line:light-dark(#efdfc4,#3b2c1c);--red:light-dark(#d93a26,#ff6b52);--ok:light-dark(#2f7d4a,#6fcf8e)}
+--bg:light-dark(#f6f2ea,#0b1411);--ink:light-dark(#16211d,#efe9dc);--mut:light-dark(#6d695f,#a8a296);
+--card:light-dark(#fffdf8,#111d19);--line:light-dark(#e3dac7,#26362f);--em:light-dark(#12372c,#0f2b23);--em2:light-dark(#1b4a3c,#1d4639);
+--gold:light-dark(#a8843f,#d2b06a);--gold2:light-dark(#f1e7d0,#2a2618);--red:light-dark(#8c1c2b,#e6727c);--ok:light-dark(#2e6b4f,#86cfa8);
+--ser:"Cormorant Garamond",Georgia,"Times New Roman",serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
-h2{font-size:clamp(26px,4vw,34px);margin-bottom:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.disp{font-family:var(--ser);font-weight:600;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.005em}
+h2{font-size:clamp(30px,4.6vw,40px);margin-bottom:14px}
+h3{font-size:24px}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--gold);color:#2a1a0e;padding:calc(12px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 12px max(5vw,16px,env(safe-area-inset-left))}
-.qr{display:block;width:220px;max-width:100%;aspect-ratio:1;background:#fff;border-radius:12px;padding:10px;margin:6px 0}
-.qr svg{width:100%;height:100%;display:block}
-.linkbox{font-size:13px;word-break:break-all;background:var(--gold2);border-radius:10px;padding:8px 10px}
-.cal{display:grid;gap:10px}
-.top h1{font-size:30px;margin-right:auto}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tabs a{color:#2a1a0e;text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
-.tabs a[hidden]{display:none}
-.tabs a[aria-current]{background:#2a1a0e;color:#ffe39a}
-.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+a{color:inherit}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;background:var(--em);color:#f3ecdc;
+ padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 0;border-bottom:1px solid var(--gold)}
+.top h1{font-size:30px;font-style:italic;font-weight:500;margin-right:auto;color:#f3ecdc}
+.top h1::after{content:"";display:block;width:34px;height:1px;background:var(--gold);margin-top:6px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;width:100%}
+.tabs a{color:#cfc6b2;text-decoration:none;font-weight:500;font-size:15px;padding:12px 12px 13px;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+.tabs[hidden],.tabs a[hidden]{display:none}
+.tabs a[aria-current]{color:#f3ecdc;border-bottom-color:var(--gold)}
+.gsel{min-height:38px;border-radius:999px;border:1px solid rgba(210,176,106,.6);background:transparent;color:#f3ecdc;font-weight:500;padding:0 12px;max-width:220px}
+.gsel option{color:#16211d}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(22px,4vw,52px) max(5vw,16px)}
 .view{display:none}.view.on{display:block}
-.me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--gold2);border-radius:14px;padding:10px 14px;margin-bottom:22px}
-.me select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 10px}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
-.coaster{aspect-ratio:1;max-width:460px;width:100%;margin:0 auto;border-radius:50%;background:var(--card);
- border:10px solid var(--gold);box-shadow:0 0 0 3px var(--card),0 0 0 7px var(--red),0 18px 40px -18px rgba(60,30,0,.45);
- display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12%;position:relative}
-.coaster .k{font-weight:800;color:var(--red);font-size:15px}
-.coaster .d{font-size:clamp(30px,6vw,46px);margin:6px 0}
-.coaster .w{font-size:17px}
-.coaster .h{margin-top:12px;font-weight:800}
-.coaster .cnt{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 14px;font-weight:800;font-size:14px;white-space:nowrap}
-.btn{border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:800;background:var(--ink);color:var(--bg)}
-.btn.big{font-size:18px;padding:14px 22px;width:100%}
-.btn.out{background:var(--red);color:#fff}
-.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
-.actions{display:flex;flex-direction:column;gap:10px;max-width:460px;margin:20px auto 0}
-.status{text-align:center;font-weight:800}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(22px,4vw,52px);align-items:start}
+.coaster{aspect-ratio:1;max-width:440px;width:100%;margin:0 auto;border-radius:50%;background:var(--card);
+ border:1px solid var(--gold);box-shadow:inset 0 0 0 7px var(--card),inset 0 0 0 8px var(--gold),0 24px 50px -30px rgba(10,30,22,.55);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:13%;position:relative}
+.coaster .k{font-family:var(--ser);font-style:italic;font-size:20px;color:var(--gold)}
+.coaster .d{font-size:clamp(32px,6.2vw,46px);margin:8px 0 6px}
+.coaster .w{font-size:15px;color:var(--mut)}
+.coaster .h{margin-top:14px;font-weight:500;font-size:15px;padding-top:12px;border-top:1px solid var(--line)}
+.coaster .cnt{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);background:var(--em);color:#f3ecdc;border-radius:999px;padding:4px 14px;font-weight:500;font-size:13px;white-space:nowrap}
+.btn{border:1px solid var(--em);border-radius:999px;min-height:44px;padding:10px 20px;font-weight:500;background:var(--em);color:#f6f0e2;transition:background .15s}
+.btn:hover{background:var(--em2)}
+.btn.big{font-size:17px;padding:13px 22px;width:100%}
+.btn.out{background:transparent;color:var(--red);border-color:var(--red)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--gold)}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.btn:disabled{opacity:.45}
+.actions{display:flex;flex-direction:column;gap:10px;max-width:440px;margin:22px auto 0}
+.status{text-align:center;font-weight:500}
 .status.in{color:var(--ok)}.status.outs{color:var(--red)}
-.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 20px}
-.panel h3{font-size:22px;margin-bottom:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px}
+.panel h3{margin-bottom:10px}
 .people{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.people li{border-radius:999px;padding:5px 12px;background:var(--gold2);font-weight:600}
-.people li.x{background:transparent;border:2px dashed var(--line);color:var(--mut);text-decoration:line-through}
-.people li.host{background:var(--ink);color:var(--bg)}
+.people li{border-radius:999px;padding:4px 12px;border:1px solid var(--line);font-size:15px}
+.people li.x{color:var(--mut);text-decoration:line-through;border-style:dashed}
+.people li.host{border-color:var(--gold);background:var(--gold2)}
 .agenda{margin:6px 0 0;padding-left:20px}
 .muted{color:var(--mut)}
 .small{font-size:14px}
-.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 18px}
 .row.cx{opacity:.55}
-.date{text-align:center;line-height:1.1}
-.date b{display:block;font-family:"Lilita One",sans-serif;font-weight:400;font-size:34px}
-.date span{font-size:14px;font-weight:800;color:var(--red)}
-.row .t{font-weight:800}
+.date{text-align:center;line-height:1.1;border-right:1px solid var(--line);padding-right:12px}
+.date b{display:block;font-family:var(--ser);font-weight:600;font-size:36px}
+.date span{font-size:13px;color:var(--gold);font-weight:500}
+.row .t{font-family:var(--ser);font-size:21px;font-weight:600}
 .row .r{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:800;background:var(--gold2)}
-.tag.red{background:var(--red);color:#fff}
+.tag{display:inline-block;border-radius:999px;padding:0 9px;font-family:Manrope,sans-serif;font-size:12px;font-weight:500;border:1px solid var(--gold);color:var(--gold);vertical-align:middle}
+.tag.red{border-color:var(--red);color:var(--red)}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .head h2{margin:0}
-form.grid{display:grid;gap:14px;max-width:560px}
-label{display:grid;gap:4px;font-weight:800}
-label small{font-weight:400;color:var(--mut)}
-input,select,textarea{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:8px 12px;width:100%}
+form.grid{display:grid;gap:16px;max-width:560px}
+label{display:grid;gap:5px;font-weight:500;font-size:15px}
+label small{font-weight:400;color:var(--mut);font-size:13px}
+input,select,textarea{min-height:46px;border-radius:4px;border:1px solid var(--line);background:var(--card);padding:9px 12px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
 textarea{min-height:90px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.mrow{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
-.mrow .n{flex:1;font-weight:800}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.mrow .n{flex:1;font-weight:500;min-width:120px}
 .mrow .n.off{color:var(--mut);text-decoration:line-through}
-.mrow .pos{width:28px;text-align:center;font-family:"Lilita One",sans-serif;color:var(--red)}
+.mrow .pos{width:26px;text-align:center;font-family:var(--ser);font-size:22px;color:var(--gold)}
 .add{display:flex;gap:8px;margin-top:14px;max-width:560px}
-.sheet{position:fixed;inset:0;background:rgba(30,15,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{position:fixed;inset:0;background:rgba(8,20,16,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .sheet.on{display:flex}
-.sheet .in{background:var(--bg);width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px}
-@media(min-width:700px){.sheet{align-items:center}.sheet .in{border-radius:22px}}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:800;display:none;z-index:10;max-width:90vw}
-.note{background:var(--gold2);border-radius:12px;padding:12px 14px;margin-bottom:18px}
-@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.row{grid-template-columns:70px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:28px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}}
-@media(prefers-reduced-motion:no-preference){.coaster{animation:drop .5s cubic-bezier(.2,1.4,.4,1)}@keyframes drop{from{transform:translateY(-14px) rotate(-8deg);opacity:0}}}
+.sheet .in{background:var(--bg);width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:24px;border-top:1px solid var(--gold)}
+@media(min-width:700px){.sheet{align-items:center}.sheet .in{border-radius:10px;border:1px solid var(--gold)}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--em);color:#f3ecdc;padding:10px 18px;border-radius:999px;font-weight:500;display:none;z-index:10;max-width:90vw;border:1px solid var(--gold)}
+.note{background:var(--gold2);border-left:2px solid var(--gold);border-radius:4px;padding:12px 14px;margin-bottom:18px}
 .start{max-width:620px;margin:0 auto;display:grid;gap:18px}
-.start .hero2{text-align:center;padding:10px 0 4px}
-.start .hero2 h2{font-size:clamp(34px,7vw,48px)}
-.gsel{min-height:40px;border-radius:999px;border:0;background:#2a1a0e;color:#ffe39a;font-weight:800;padding:0 12px;max-width:220px}
-.via{font-size:13px;color:var(--mut);font-weight:600}
-.badge{font-size:12px;font-weight:800;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 7px;margin-left:6px}
-.mrow{flex-wrap:wrap}
-.mrow .n{min-width:120px}
-.chat{display:grid;grid-template-rows:minmax(0,1fr) auto;height:calc(100dvh - 210px);min-height:360px;max-width:720px;border:2px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
-.msgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.bub{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--gold2);align-self:flex-start;overflow-wrap:anywhere}
-.bub.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
-.bub .who{font-size:12px;font-weight:800;opacity:.75}
-.bub .tm{font-size:11px;opacity:.6;margin-left:6px}
-.chatF{display:flex;gap:8px;padding:10px;border-top:2px solid var(--line)}
-.tabs a .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-left:6px}
-.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:11;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:94vw}
-.upd .btn{background:var(--gold);color:#2a1a0e}
+.start .hero2{text-align:center;padding:12px 0 6px}
+.start .hero2 h2{font-size:clamp(40px,8vw,58px);font-style:italic;font-weight:500}
+.via{font-size:13px;color:var(--mut);font-weight:400}
+.badge{font-size:11px;font-weight:500;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:middle}
+.qr{display:block;width:220px;max-width:100%;aspect-ratio:1;background:#fff;border-radius:6px;padding:10px;margin:6px 0;border:1px solid var(--line)}
+.qr svg{width:100%;height:100%;display:block}
+.cal{display:grid;gap:10px}
+.chat{display:grid;grid-template-rows:minmax(0,1fr) auto;height:calc(100dvh - 230px);min-height:360px;max-width:720px;border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+.msgs{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:80%;padding:8px 13px;border-radius:12px 12px 12px 3px;background:var(--gold2);align-self:flex-start;overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;background:var(--em);color:#f3ecdc;border-radius:12px 12px 3px 12px}
+.bub .who{font-size:12px;font-weight:700;color:var(--gold)}
+.bub .tm{font-size:11px;opacity:.6;margin-left:8px}
+.chatF{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0453a;margin-left:6px;vertical-align:middle}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:11;background:var(--em);color:#f3ecdc;border:1px solid var(--gold);border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:94vw}
+.upd .btn{background:var(--gold);border-color:var(--gold);color:#16211d}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:64px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:30px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tabs a{padding:10px 8px 11px;font-size:14px;white-space:nowrap;flex:none}}
+@media(prefers-reduced-motion:no-preference){.coaster{animation:rise .6s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(10px);opacity:0}}}
 </style>
 
 </head>
@@ -228,10 +236,6 @@ textarea{min-height:90px}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
       <button class="btn ghost" id="toStart">Andere groep starten of openen</button>
       <button class="btn ghost" id="leave">Groep verlaten</button>
-    </div>
-    <div class="panel" style="max-width:640px;margin-top:20px">
-      <h3>Meldingen op je telefoon</h3>
-      <div id="ntfyBody"></div>
     </div>
     <div class="panel" style="max-width:640px;margin-top:20px">
       <h3>Mijn groepen</h3>
@@ -416,11 +420,12 @@ function parseInvite(t){try{const u=new URL(String(t).trim(),location.href);cons
 let tellText='';
 async function shareText(t){if(navigator.share&&!IS_APK){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}location.href='https://wa.me/?text='+encodeURIComponent(t)}
 function hostGone(ev,stillComing){const d=longDate(parse(ev.date));
-  if(ev.host&&ev.host!==uid)notify('vrijmibo-u-'+ev.host,S.name||'Vrijmibo','Je bent voorgesteld als host op '+d+'. Open de app om te bevestigen.');
   tellText='Helaas kan ik '+d+' niet hosten. '+(ev.host?nm(ev.host)+' is nu voorgesteld als host in de Vrijmibo-app, wil je dat bevestigen?':'Wie kan het overnemen? Tik in de app op "Ik wil deze keer hosten".');
   $('calT').textContent='Laat het de groep weten';
   $('calInfo').textContent=(stillComing?'Je host niet. ':'Je bent afgemeld. ')+(ev.host?nm(ev.host)+' is nu voorgesteld als host en moet dat nog bevestigen. Jij bent de volgende keer weer als eerste aan de beurt.':'Er is nu nog geen host.');
-  $('calBtns').innerHTML='<button class="btn big" data-tellchat="1">Zet het in de groepschat</button><button class="btn big ghost" data-tell="1">Stuur via WhatsApp</button>';$('calS').classList.add('on')}
+  sysChat(tellText);
+  $('calBtns').innerHTML='<p class="muted small" style="margin:0">Dit bericht staat automatisch in de groepschat.</p><button class="btn big ghost" data-tell="1">Ook via WhatsApp sturen</button>';$('calS').classList.add('on')}
+function sysChat(text){if(!gid||!F)return;F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:String(text).slice(0,1000),at:F.serverTimestamp()}).catch(()=>{})}
 function hostBtns(ev,out,sm){if(ev.cx)return '';const c='btn '+(sm?'sm ':'')+'ghost',k=esc(ev.key);
   if(ev.host===uid&&!ev.ok)return `<button class="btn ${sm?'sm':''}" data-acc="${k}">${sm?'Bevestig host':'Ja, ik host'}</button><button class="${c}" data-decl="${k}">${sm?'Kan niet':'Ik kan niet hosten'}</button>`;
   if(ev.host===uid&&ev.ok)return `<button class="${c}" data-decl="${k}">${sm?'Toch niet':'Ik kan toch niet hosten'}</button>`;
@@ -430,25 +435,23 @@ function hostBtns(ev,out,sm){if(ev.cx)return '';const c='btn '+(sm?'sm ':'')+'gh
 let CH=[];
 const chatSeenKey=()=>'vrijmibo.seen.'+gid;
 function seenChat(){if(!gid)return;const last=CH.length?CH[CH.length-1].t:0;ls.set(chatSeenKey(),String(last||Date.now()));renderChatDot()}
+function pendingHost(){if(!gid||!ready())return 0;const e=upcoming().find(e=>!e.cx);return e&&e.host===uid&&!e.ok?1:0}
+function renderDots(){const ph=pendingHost();const a=document.querySelector('.tabs a[href="#borrel"]');a.innerHTML='Volgende'+(ph?'<span class="dot" aria-label="host bevestigen"></span>':'');
+  const last=CH.length?CH[CH.length-1]:null;const unread=last&&last.uid!==uid&&last.t>+(ls.get(chatSeenKey())||0)?1:0;
+  const n=ph+unread;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}
+  syncNative()}
+let authRef=null,lastSync='';
+function syncNative(){const b=window.VrijmiboAndroid;if(!b||!b.setSync||!authRef||!authRef.currentUser)return;
+  const seen={};for(const g of groups)seen[g.id]=+(ls.get('vrijmibo.seen.'+g.id)||0);
+  const data=JSON.stringify({apiKey:CFG.firebase.apiKey,projectId:CFG.firebase.projectId,uid,refreshToken:authRef.currentUser.refreshToken,groups,seen});
+  if(data===lastSync)return;lastSync=data;try{b.setSync(data)}catch(e){}}
 function renderChatDot(){const last=CH.length?CH[CH.length-1]:null;const seen=+(ls.get(chatSeenKey())||0);
-  const unread=last&&last.uid!==uid&&last.t>seen&&location.hash!=='#chat';$('tabChat').innerHTML='Chat'+(unread?'<span class="dot" aria-label="nieuwe berichten"></span>':'')}
+  const unread=last&&last.uid!==uid&&last.t>seen&&location.hash!=='#chat';$('tabChat').innerHTML='Chat'+(unread?'<span class="dot" aria-label="nieuwe berichten"></span>':'');renderDots()}
 function renderChat(){const box=$('msgs');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
   box.innerHTML=CH.length?CH.map(m=>{const d=m.t?new Date(m.t):null;const tm=d?(ymd(d)===ymd(new Date())?pad(d.getHours())+':'+pad(d.getMinutes()):d.getDate()+' '+MON[d.getMonth()]):'';
     return `<div class="bub${m.uid===uid?' me':''}">${m.uid!==uid?`<div class="who">${esc(M[m.uid]?.name||m.name||'Oud-lid')}</div>`:''}${esc(m.text)}<span class="tm">${tm}</span></div>`}).join(''):'<p class="muted" style="margin:auto;text-align:center">Nog geen berichten. Zeg hallo!</p>';
   if(atEnd||CH.length&&CH[CH.length-1].uid===uid)box.scrollTop=box.scrollHeight;
   if(location.hash==='#chat')seenChat();else renderChatDot()}
-
-// ---- meldingen via ntfy (gratis, geen account nodig) ----
-const NTFY='https://ntfy.sh/';
-const groupTopic=g=>'vrijmibo-'+(g||gid);
-const meTopic=()=>'vrijmibo-u-'+uid;
-function notify(topic,title,body){try{fetch(NTFY+topic,{method:'POST',body,headers:{Title:title,Tags:'beer',Click:siteUrl()}}).catch(()=>{})}catch(e){}}
-const notifyGroup=(body)=>notify(groupTopic(),S.name||'Vrijmibo',body);
-function renderNtfy(){const t=[...groups.map(g=>({n:'Groep '+g.name,t:groupTopic(g.id)})),{n:'Persoonlijk (als je host moet zijn)',t:meTopic()}];
-  $('ntfyBody').innerHTML=`<p style="margin-top:0">Gratis meldingen via de app <b>ntfy</b>, voor Android en iPhone, zonder account. Je krijgt een melding bij nieuwe chatberichten, als je host moet zijn en als een borrel niet doorgaat.</p>
-  <ol style="padding-left:20px;margin:0 0 12px"><li>Installeer ntfy: <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> of <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a>.</li><li>Tik hieronder op elk onderwerp, of kopieer de naam en kies in ntfy op <b>+</b> (abonneren).</li></ol>
-  <div style="display:grid;gap:8px">${t.map(x=>`<div class="mrow"><span class="n">${esc(x.n)}<br><span class="via">${esc(x.t)}</span></span><a class="btn ghost sm" style="text-decoration:none" href="ntfy://ntfy.sh/${esc(x.t)}">Abonneer</a><button class="btn ghost sm" data-cptopic="${esc(x.t)}">Kopieer</button></div>`).join('')}</div>
-  <p class="muted small" style="margin:10px 0 0">Meldingen lopen via de gratis dienst ntfy.sh. Er staat geen berichttekst in, alleen bijvoorbeeld "Nieuw bericht van Bert".</p>`}
 
 // ---- updates ----
 function showUpdate(text,label,fn){if($('upd'))return;const d=document.createElement('div');d.className='upd';d.id='upd';d.innerHTML=`<span>${esc(text)}</span><button class="btn sm">${esc(label)}</button>`;
@@ -501,7 +504,7 @@ function fillSettings(){if($('setF').contains(document.activeElement))return;
   $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';}
 function fillMe(){if($('meF').contains(document.activeElement))return;$('pMe').value=M[uid]?.name||'';$('pAddr').value=M[uid]?.addr||'';$('pSize').value=sizeOf(uid)}
 function renderMine(){$('myGroups').innerHTML=groups.map(g=>`<li class="mrow"><span class="n">${esc(g.name)}${g.id===gid?' <span class="badge">open</span>':''}</span>${g.id!==gid?`<button class="btn ghost sm" data-open="${esc(g.id)}">Openen</button>`:''}</li>`).join('')}
-function render(){renderMine();renderNtfy();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
+function render(){renderMine();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
 
 function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','chat','mijn'].includes(v)||(v==='instellingen'&&isAdmin())?v:'borrel')}
 addEventListener('hashchange',route);
@@ -562,11 +565,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     else{const decl=[...new Set([...(base.decl||[]),uid])];const upd={...base,decl};if(base.host===uid){upd.host='';upd.hostOk=false}
       if(await w(()=>F.setDoc(gp('events/'+k),upd))){const after=upcoming().find(x=>x.key===k);hostGone(after||ev,true)}}}
   else if(ds.tell){shareText(tellText)}
-  else if(ds.tellchat){if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:tellText,at:F.serverTimestamp()}))){notifyGroup('Nieuw bericht van '+(M[uid]?.name||'iemand'));$('calS').classList.remove('on');toast('Gezet in de chat')}}
+  else if(ds.tellchat){if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:tellText,at:F.serverTimestamp()}))){$('calS').classList.remove('on');toast('Gezet in de chat')}}
   else if(ds.cnt){const k=ds.k,n=Math.max(1,Math.min(20,cnt(k,uid)+(+ds.cnt)));const ref=gp('absences/'+k+'__'+uid);
     await w(()=>n===sizeOf(uid)?F.deleteDoc(ref):F.setDoc(ref,{ev:k,m:uid,out:false,n}))}
   else if(ds.open){openGroup(ds.open);location.hash='#borrel'}
-  else if(ds.cptopic){try{await navigator.clipboard.writeText(ds.cptopic);toast('Gekopieerd')}catch(e){prompt('Kopieer',ds.cptopic)}}
   else if(ds.calk)openCal(ds.calk);
   else if(ds.cal)addCal(ds.cal);
   else if(ds.invite)openInvite();
@@ -592,7 +594,7 @@ $('meF').addEventListener('submit',async e=>{e.preventDefault();
   if(await w(async()=>{for(const g of groups){try{await F.updateDoc(F.doc(fs,'vgroups/'+g.id+'/members/'+uid),{name:me,addr,size})}catch(e){if(g.id===gid)throw e}}})){document.activeElement.blur();toast('Je gegevens zijn opgeslagen')}});
 $('chatF').addEventListener('submit',async e=>{e.preventDefault();const t=$('chatIn').value.trim();if(!t||!gid)return;$('chatIn').value='';
   const ok=await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/chat')),{uid,name:M[uid]?.name||'',text:t.slice(0,1000),at:F.serverTimestamp()}));
-  if(ok)notifyGroup('Nieuw bericht van '+(M[uid]?.name||'iemand'));else $('chatIn').value=t});
+  if(!ok)$('chatIn').value=t});
 function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):null;
   $('shT').textContent=ev?'Borrel bewerken':'Extra borrel';
   $('eTitle').value=ev?ev.title:'Extra borrel';$('eDate').value=ev?ev.date:ymd(new Date());$('eDate').disabled=!!(ev&&ev.kind==='r');
@@ -613,8 +615,8 @@ $('evF').addEventListener('submit',async e=>{e.preventDefault();const isR=editKe
   if($('eHost').disabled)merged.host=prev.host||'';
   else if(o.host!==(prev.host||'')){merged.hostType='vol';merged.hostOk=o.host===uid;if(o.host)merged.decl=(prev.decl||[]).filter(x=>x!==o.host)}
   if(await w(()=>F.setDoc(gp('events/'+key),merged))){$('sheet').classList.remove('on');toast('Opgeslagen');const d=longDate(parse(merged.date));
-    if(merged.cx&&!prev.cx)notifyGroup('De borrel van '+d+' gaat niet door.');else if(!editKey)notifyGroup('Extra borrel op '+d+'!');
-    if(merged.host&&merged.host!==uid&&merged.host!==prev.host)notify('vrijmibo-u-'+merged.host,S.name||'Vrijmibo','Je bent voorgesteld als host op '+d+'. Open de app om te bevestigen.')}});
+    if(merged.cx&&!prev.cx)sysChat('Let op: de borrel van '+d+' gaat niet door.');else if(!merged.cx&&prev.cx)sysChat('Goed nieuws: de borrel van '+d+' gaat toch door!');else if(!editKey)sysChat('Er is een extra borrel op '+d+'. Zet hem in je agenda!');
+    if(merged.host&&merged.host!==uid&&merged.host!==(prev.host||''))sysChat(nm(merged.host)+', jij bent voorgesteld als host op '+d+'. Wil je dat bevestigen in de app?')}});
 
 {const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
@@ -633,7 +635,7 @@ checkShell();
   F=window.FB;
   const app=F.initializeApp(CFG.firebase);
   fs=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
-  const auth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence]});
+  const auth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence]});authRef=auth;
   if(CFG.emulator){F.connectFirestoreEmulator(fs,'127.0.0.1',8080);F.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});window.__vm={F,fs,uid:()=>uid,gid:()=>gid}}
   let started=false;
   F.onAuthStateChanged(auth,u=>{
