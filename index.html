@@ -154,6 +154,13 @@ textarea{min-height:90px}
 .checks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:400;font-size:14px}
 .checks input{width:auto;min-height:0}.checks label[hidden],.checks[hidden]{display:none}
 .evsel{display:flex;align-items:center;gap:10px;margin-bottom:12px}.evsel[hidden]{display:none}
+.tour .in{border-radius:14px;margin:auto 12px;align-self:center;text-align:center;padding:30px 26px 22px}
+.tour .num{font-family:var(--ser);font-style:italic;color:var(--gold);font-size:18px}
+.tour h3{font-size:28px;margin:6px 0 12px}
+.tour p{line-height:1.6;margin:0 0 18px}
+.tdots{display:flex;gap:7px;justify-content:center;margin:0 0 18px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--gold)}
+.tbtns{display:flex;gap:10px}.tbtns .btn{flex:1}
+.about{background:var(--gold2);border-left:2px solid var(--gold);border-radius:4px;padding:12px 14px;line-height:1.55}
 </style>
 
 </head>
@@ -208,6 +215,7 @@ textarea{min-height:90px}
     <div class="start">
       <div class="coaster" style="max-width:340px"><div class="k" id="jBy">Uitnodiging</div><div class="d disp" id="jName" style="font-size:clamp(26px,6vw,36px)">…</div><div class="w">Doe je mee?</div></div>
       <form class="grid panel" id="joinF">
+        <div class="about"><b>Wat is Vrijmibo?</b> Een vaste borrel met je eigen groep. De app plant de data, kiest om de beurt een host en houdt bij wie wat betaalt. Je bent standaard aangemeld: alleen als je niet kunt, meld je je af.</div>
         <label>Jouw naam<input id="jMe" maxlength="40" placeholder="Zoals de anderen je kennen" required><small>Kom je met je gezin? Eén aanmelding is genoeg; vul hieronder het aantal in.</small></label>
         <label>Met hoeveel personen kom je meestal?<input id="jSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
         <label>Jouw adres <small>(optioneel)</small><input id="jAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
@@ -271,6 +279,7 @@ textarea{min-height:90px}
       </form>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+      <button class="btn ghost" id="howBtn">Hoe werkt het?</button>
       <button class="btn ghost" id="toStart">Andere groep starten of openen</button>
       <button class="btn ghost" id="leave">Groep verlaten</button>
     </div>
@@ -317,6 +326,10 @@ textarea{min-height:90px}
   </section>
 </main>
 
+<div class="sheet tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourT"><div class="in">
+  <div class="num" id="tourN"></div><h3 id="tourT"></h3><p id="tourP"></p><div class="tdots" id="tourD"></div>
+  <div class="tbtns"><button class="btn ghost" id="tourSkip">Overslaan</button><button class="btn" id="tourNext">Volgende</button></div>
+</div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in">
   <div class="head"><h2 id="shT">Borrel bewerken</h2><button class="btn ghost sm" id="shX">Sluiten</button></div>
   <form class="grid" id="evF">
@@ -391,6 +404,7 @@ const members=()=>Object.entries(M).map(([id,m])=>({id,...m})).sort((a,b)=>(a.or
 const rota=()=>members().filter(m=>m.active!==false);
 const nm=id=>M[id]?.name||'Oud-lid';
 const isAdmin=()=>G&&G.adminUid===uid;
+const canInvite=()=>isAdmin()||!!(G&&M[uid]&&M[uid].invitedBy===G.adminUid);
 function occurrences(n){
   const out=[];const N=Math.max(1,+S.every||1);let a=parse(S.start||DEF.start);
   while(a.getDay()!==+S.day)a=addDays(a,1);
@@ -458,7 +472,7 @@ function addCal(kind){const ev=calEv;if(!ev)return;
 function siteUrl(){if(CFG.siteUrl)return CFG.siteUrl;return location.origin+location.pathname}
 function inviteUrl(){const me=M[uid];return siteUrl()+'?g='+encodeURIComponent(gid)+'&by='+encodeURIComponent(uid)+(me?'&n='+encodeURIComponent(me.name):'')}
 function qrSvg(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}
-function openInvite(){$('invQr').innerHTML=qrSvg(inviteUrl());$('invS').classList.add('on')}
+function openInvite(){if(!canInvite()){toast('Alleen de beheerder en wie door de beheerder is uitgenodigd kunnen uitnodigen');return}$('invQr').innerHTML=qrSvg(inviteUrl());$('invS').classList.add('on')}
 const inviteText=()=>(M[uid]?.name||'Ik')+' nodigt je uit voor de borrelgroep "'+(S.name||'Vrijmibo')+'". Doe mee en zie wanneer en waar: '+inviteUrl();
 const NB=()=>window.VrijmiboAndroid&&window.VrijmiboAndroid.share?window.VrijmiboAndroid:null;
 function shareWa(t){const b=NB();if(b){b.share(t,'wa');return}location.href='https://wa.me/?text='+encodeURIComponent(t)}
@@ -616,7 +630,7 @@ function renderAgenda(){if(!ready())return;
     <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button><button class="btn ghost sm" data-sel="${esc(ev.key)}">Regelen${chUnread(ev.key)?'<span class="dot"></span>':''}</button>${hostBtns(ev,out,true)}`:''}${isAdmin()?`<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button>`:''}</div></li>`}).join('')}
 function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=isAdmin();
   $('grpH').textContent=S.name||'Groep';
-  $('grpInfo').textContent=adm?'Jij bent de beheerder. Je ziet via wie iedereen binnenkwam, je kunt de hostvolgorde aanpassen en mensen verwijderen.':'De host rouleert in deze volgorde. Iedereen mag nieuwe mensen uitnodigen.';
+  $('grpInfo').textContent=adm?'Jij bent de beheerder. Je ziet via wie iedereen binnenkwam, je kunt de hostvolgorde aanpassen en mensen verwijderen.':'De host rouleert in deze volgorde.'+(canInvite()?' Jij kunt nieuwe mensen uitnodigen.':' Wil je iemand erbij? Vraag het aan '+nm(G.adminUid)+' of aan wie jou heeft uitgenodigd.');
   $('ml').innerHTML=ms.map((m,i)=>{const via=m.id===G.adminUid?'beheerder':m.invitedBy?'via '+nm(m.invitedBy):'';
     return `<div class="mrow"><span class="pos">${m.active===false?'–':r.findIndex(x=>x.id===m.id)+1}</span>
     <span class="n${m.active===false?' off':''}">${esc(m.name)}${m.id===uid?' (jij)':''}${m.id===G.adminUid?'<span class="badge">beheerder</span>':''}${adm&&via&&m.id!==G.adminUid?`<br><span class="via">${esc(via)}</span>`:''}</span>
@@ -628,18 +642,43 @@ function fillSettings(){if($('setF').contains(document.activeElement))return;
   $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';}
 function fillMe(){if($('meF').contains(document.activeElement))return;$('pMe').value=M[uid]?.name||'';$('pAddr').value=M[uid]?.addr||'';$('pSize').value=sizeOf(uid)}
 function renderMine(){$('myGroups').innerHTML=groups.map(g=>`<li class="mrow"><span class="n">${esc(g.name)}${g.id===gid?' <span class="badge">open</span>':''}</span>${g.id!==gid?`<button class="btn ghost sm" data-open="${esc(g.id)}">Openen</button>`:''}</li>`).join('')}
-function render(){renderMine();renderCosts();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
+function render(){document.querySelectorAll('[data-invite]').forEach(b=>b.hidden=!canInvite());renderMine();renderCosts();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
 
 function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','chat','kosten','mijn'].includes(v)||(v==='instellingen'&&isAdmin())?v:'borrel')}
 addEventListener('hashchange',route);
 document.querySelector('.tabs a[href="#borrel"]').addEventListener('click',()=>{curEv='';if(ready())renderNext()});
 $('evBack').addEventListener('click',()=>{curEv='';renderNext()});
 
+// ---- uitleg ----
+const DAYL=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+function planTxt(){const d=DAYL[+S.day]||'vrijdag',n=+S.every||1;return (n===1?'Elke '+d:n===2?'Om de week op '+d:'Elke '+n+' weken op '+d)+' om '+(S.time||'16:30')}
+let tourI=0,tourCards=[],tourAfter=null;
+function tourList(){const c=[
+  ['Welkom bij '+(S.name||'Vrijmibo'),planTxt()+' is er borrel. Iedereen is standaard aangemeld, je hoeft dus niets te doen om erbij te zijn.'],
+  ['Kun je niet?','Tik bij de borrel op Afmelden. Met − en + geef je aan met hoeveel personen je komt, bijvoorbeeld met je hele gezin.'],
+  ['De host rouleert','Ben jij aan de beurt, dan zie je een rode stip en bevestig je het. Kun je niet, dan schuift het door naar de volgende. Je mag ook zelf vaker hosten.'],
+  ['Eten, kosten en chat','De host regelt eten, drinken en snacks. Geef aan of je mee-eet. Heb je iets betaald, zet het bij de borrel; onder Kosten zie je wie wat krijgt en de beheerder verrekent af en toe. Elke borrel heeft een eigen chat.']];
+  if(isAdmin())c.push(['Jij bent beheerder','Jij kunt de planning wijzigen, borrels afzeggen of toevoegen, mensen verwijderen en de kosten verrekenen. Nodig je groep uit via Groep → Uitnodigen; wie jij uitnodigt kan zelf ook weer mensen uitnodigen.']);
+  return c}
+function showTour(after){tourCards=tourList();tourI=0;tourAfter=after||null;drawTour();$('tour').classList.add('on')}
+function drawTour(){const [t,p]=tourCards[tourI];$('tourN').textContent=(tourI+1)+' / '+tourCards.length;$('tourT').textContent=t;$('tourP').textContent=p;
+  $('tourD').innerHTML=tourCards.map((_,i)=>`<i class="${i===tourI?'on':''}"></i>`).join('');const last=tourI===tourCards.length-1;
+  $('tourNext').textContent=last?'Aan de slag':'Volgende';$('tourSkip').textContent=tourI?'Vorige':'Overslaan'}
+function endTour(){$('tour').classList.remove('on');if(gid)ls.set('vrijmibo.tour.'+gid,'1');const f=tourAfter;tourAfter=null;if(f)f()}
+$('tourNext').addEventListener('click',()=>{if(tourI<tourCards.length-1){tourI++;drawTour()}else endTour()});
+$('tourSkip').addEventListener('click',()=>{if(tourI){tourI--;drawTour()}else endTour()});
+{let x0=null;$('tour').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+ $('tour').addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)<50)return;
+  if(dx<0&&tourI<tourCards.length-1){tourI++;drawTour()}else if(dx>0&&tourI>0){tourI--;drawTour()}})}
+$('howBtn').addEventListener('click',()=>{if(gid&&G)showTour()});
+let tourAfterCreate=null;
+function maybeTour(){if(!gid||!G||!M[uid]||$('tour').classList.contains('on')||ls.get('vrijmibo.tour.'+gid))return;const f=tourAfterCreate;tourAfterCreate=null;showTour(f)}
+
 // ---- groep openen ----
 function closeGroup(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];CH=[];P={};EAT=new Map();COSTS=[];curEv='';chatEv='';gid=null;G=null;M={};E={};A=new Map();loaded={}}
 function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   const timer=setTimeout(()=>note('De planning laadt nog niet. Controleer je internetverbinding.'),10000);
-  const done=k=>{loaded[k]=1;if(ready()){clearTimeout(timer);note('')}render()};
+  const done=k=>{loaded[k]=1;if(ready()){clearTimeout(timer);note('');setTimeout(maybeTour,300)}render()};
   const fail=e=>{clearTimeout(timer);if(e&&e.code==='permission-denied'){forgetGroup(id);closeGroup();note('Je bent niet (meer) lid van deze groep.');startScreen()}else note('De planning is nu niet bereikbaar.')};
   unsub.push(F.onSnapshot(gp(),s=>{if(!s.exists()){fail({code:'permission-denied'});return}G=s.data();S={...DEF,...G};rememberGroup(id,S.name);done('g')},fail));
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/members'),q=>{M={};q.docs.forEach(d=>M[d.id]=d.data());
@@ -670,10 +709,10 @@ $('newG').addEventListener('submit',async e=>{e.preventDefault();const name=$('n
   const ok=await w(async()=>{await F.setDoc(F.doc(fs,'vgroups/'+id),{...DEF,name,day:+$('ngDay').value,every:+$('ngEvery').value,time:$('ngTime').value||'16:30',start:$('ngStart').value||ymd(new Date()),loc:$('ngLoc').value.trim(),adminUid:uid,created:F.serverTimestamp()});
     await F.setDoc(F.doc(fs,'vgroups/'+id+'/members/'+uid),{name:me,addr:$('ngAddr').value.trim(),size:Math.max(1,Math.min(20,+$('ngSize').value||1)),invitedBy:null,order:Date.now(),active:true,joined:F.serverTimestamp()})});
   if(b)b.disabled=false;
-  if(ok){rememberGroup(id,name);$('newG').reset();openGroup(id);location.hash='#groep';toast('Groep aangemaakt. Nodig nu mensen uit!');setTimeout(openInvite,700)}});
+  if(ok){rememberGroup(id,name);$('newG').reset();openGroup(id);location.hash='#groep';tourAfterCreate=openInvite;toast('Groep aangemaakt!')}});
 $('pasteF').addEventListener('submit',e=>{e.preventDefault();const inv=parseInvite($('pasteL').value);if(!inv){toast('Dit is geen geldige uitnodigingslink');return}$('pasteL').value='';showJoin(inv)});
 $('joinF').addEventListener('submit',async e=>{e.preventDefault();const inv=pendingJoin,me=$('jMe').value.trim();if(!inv||!me)return;
-  let ok=true;try{await F.setDoc(F.doc(fs,'vgroups/'+inv.g+'/members/'+uid),{name:me,addr:$('jAddr').value.trim(),size:Math.max(1,Math.min(20,+$('jSize').value||1)),invitedBy:inv.by,order:Date.now(),active:true,joined:F.serverTimestamp()})}catch(err){ok=false;toast(err&&err.code==='permission-denied'?'Deze uitnodiging kun je niet (meer) gebruiken. Vraag om een nieuwe.':'Meedoen lukte niet, controleer je internet')}
+  let ok=true;try{await F.setDoc(F.doc(fs,'vgroups/'+inv.g+'/members/'+uid),{name:me,addr:$('jAddr').value.trim(),size:Math.max(1,Math.min(20,+$('jSize').value||1)),invitedBy:inv.by,order:Date.now(),active:true,joined:F.serverTimestamp()})}catch(err){ok=false;toast(err&&err.code==='permission-denied'?'Deze uitnodiging kun je niet gebruiken. Vraag de beheerder van de groep om een uitnodiging.':'Meedoen lukte niet, controleer je internet')}
   if(ok){pendingJoin=null;rememberGroup(inv.g,$('jName').textContent);openGroup(inv.g);location.hash='#borrel';toast('Welkom '+me+'!')}});
 $('jNo').addEventListener('click',()=>{pendingJoin=null;if(groups.length)openGroup(ls.get('vrijmibo.cur')||groups[0].id);else startScreen()});
 $('leave').addEventListener('click',async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker weten? Tik nog eens';setTimeout(()=>{b.dataset.sure='';b.textContent='Groep verlaten'},3500);return}

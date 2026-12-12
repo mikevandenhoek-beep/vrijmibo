@@ -15,7 +15,9 @@ service cloud.firestore {
         allow create: if signedIn() && uid == request.auth.uid
           && !exists(/databases/$(database)/documents/vgroups/$(g)/banned/$(uid))
           && (gdoc(g).adminUid == uid || (request.resource.data.invitedBy is string
-              && exists(/databases/$(database)/documents/vgroups/$(g)/members/$(request.resource.data.invitedBy))));
+              && exists(/databases/$(database)/documents/vgroups/$(g)/members/$(request.resource.data.invitedBy))
+              && (request.resource.data.invitedBy == gdoc(g).adminUid
+                  || get(/databases/$(database)/documents/vgroups/$(g)/members/$(request.resource.data.invitedBy)).data.invitedBy == gdoc(g).adminUid)));
         allow update: if isMember(g) && (uid == request.auth.uid || isAdmin(g))
           && request.resource.data.invitedBy == resource.data.invitedBy;
         allow delete: if isAdmin(g) || uid == request.auth.uid;
