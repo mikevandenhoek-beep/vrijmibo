@@ -152,7 +152,7 @@ textarea{min-height:90px}
 .plus{color:var(--ok)}.min{color:var(--red)}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
 .checks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:400;font-size:14px}
-.checks input{width:auto;min-height:0}
+.checks input{width:auto;min-height:0}.checks label[hidden],.checks[hidden]{display:none}
 .evsel{display:flex;align-items:center;gap:10px;margin-bottom:12px}.evsel[hidden]{display:none}
 </style>
 
@@ -234,10 +234,12 @@ textarea{min-height:90px}
             <label>Waarvoor<input id="cWhat" maxlength="80" placeholder="Bijv. boodschappen" required></label>
             <label>Bedrag<input id="cAmt" inputmode="decimal" placeholder="0,00" required></label>
           </div>
-          <details><summary class="muted small">Iemand anders betaalde of andere verdeling?</summary>
-          <div class="grid" style="margin-top:10px"><label>Betaald door<select id="cBy"></select></label>
-          <div><div style="font-weight:500;margin-bottom:6px">Verdelen over</div><div class="checks" id="cSplit"></div>
-            <small class="muted">Verdeeld naar het aantal personen per huishouden.</small></div></div></details>
+          <div><div style="font-weight:500;margin-bottom:6px">Voor wie?</div>
+            <div class="checks" id="cFor"><label><input type="radio" name="cFor" value="all" checked> Iedereen die komt</label><label id="cForEat"><input type="radio" name="cFor" value="eat"> Alleen wie mee-eet</label><label><input type="radio" name="cFor" value="pick"> Zelf kiezen</label></div>
+            <div class="checks" id="cSplit" hidden style="margin-top:8px"></div>
+            <small class="muted" id="cForInfo"></small></div>
+          <details><summary class="muted small">Iemand anders betaalde?</summary>
+          <div class="grid" style="margin-top:10px"><label>Betaald door<select id="cBy"></select></label></div></details>
           <button class="btn">Kosten toevoegen</button>
         </form></div>
         <div class="panel"><h3>Agendapunten</h3><div id="agl"></div></div>
@@ -495,7 +497,7 @@ function renderReg(ev){const k=esc(ev.key),pl=P[ev.key]||{},boss=isAdmin()||ev.h
     h+=`<div class="eat"><b>Eet je mee?</b><div class="seg"><button class="btn sm ${y===true?'':'ghost'}" data-eat="1" data-k="${k}" aria-pressed="${y===true}">Ja, ik eet mee</button><button class="btn sm ${y===false?'':'ghost'}" data-eat="0" data-k="${k}" aria-pressed="${y===false}">Nee</button></div>
       <div class="small muted">${n} ${n===1?'persoon eet':'personen eten'} mee${boss?` · <button class="lnk" data-food="0" data-k="${k}">Etenspeiling uitzetten</button>`:''}</div></div>`}
   else if(boss)h+=`<button class="btn ghost sm" data-food="1" data-k="${k}" style="margin-bottom:12px">Vraag wie er mee-eet</button>`;
-  $('reg').innerHTML=h;renderEvCosts()}
+  $('reg').innerHTML=h;renderEvCosts();forInfo()}
 let regKey='';
 function renderEvCosts(){if(!regKey)return;const l=COSTS.filter(c=>c.ev===regKey);const tot=l.reduce((a,c)=>a+c.amt,0);
   $('evCosts').innerHTML=l.length?l.map(c=>costRow(c,!c.done)).join('')+`<li class="small muted" style="list-style:none">Totaal deze borrel: <b>${eur(tot)}</b></li>`:'<p class="muted small" style="margin:0">Nog geen kosten voor deze borrel.</p>'}
@@ -511,7 +513,7 @@ function balances(list){const b={};for(const c of list){const w=c.w||{};const W=
 function transfers(b){const d=Object.entries(b).filter(x=>x[1]<-1).map(x=>[x[0],-x[1]]).sort((a,c)=>c[1]-a[1]),cr=Object.entries(b).filter(x=>x[1]>1).sort((a,c)=>c[1]-a[1]);const out=[];let i=0,j=0;
   while(i<d.length&&j<cr.length){const a=Math.min(d[i][1],cr[j][1]);out.push([d[i][0],cr[j][0],a]);d[i][1]-=a;cr[j][1]-=a;if(d[i][1]<=1)i++;if(cr[j][1]<=1)j++}return out}
 function costRow(c,open){const n=Object.keys(c.w||{}).length,p=Object.values(c.w||{}).reduce((a,x)=>a+x,0);const dt=c.date?parse(c.date):null;
-  return `<li class="mrow"><span class="n">${esc(c.what||'Uitgave')}<br><span class="via">${esc(nm(c.by))} betaalde · ${c.ev?esc(evLabel(c.ev)):dt?dt.getDate()+' '+MON[dt.getMonth()]:''} · ${p} ${p===1?'persoon':'personen'}${n!==p?' ('+n+' huishoudens)':''}</span></span><span class="amt">${eur(c.amt)}</span>
+  return `<li class="mrow"><span class="n">${esc(c.what||'Uitgave')}<br><span class="via">${esc(nm(c.by))} betaalde · ${c.ev?esc(evLabel(c.ev)):dt?dt.getDate()+' '+MON[dt.getMonth()]:''} · voor ${p} ${p===1?'persoon':'personen'}${n!==p?' ('+n+(n===1?' huishouden)':' huishoudens)'):''}</span></span><span class="amt">${eur(c.amt)}</span>
   ${open&&(isAdmin()||c.add===uid)?`<button class="btn ghost sm" data-delc="${esc(c.id)}" aria-label="Verwijder uitgave">×</button>`:''}</li>`}
 function renderCosts(){if(!gid||!loaded.m)return;const open=COSTS.filter(c=>!c.done).sort((a,b)=>String(b.date).localeCompare(String(a.date))),old=COSTS.filter(c=>c.done).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const b=balances(open);const ids=[...new Set([...members().map(m=>m.id),...Object.keys(b)])];
@@ -524,12 +526,21 @@ function renderCosts(){if(!gid||!loaded.m)return;const open=COSTS.filter(c=>!c.d
   if(!$('costF').contains(document.activeElement)){const by=$('cBy').value||uid;$('cBy').innerHTML=members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}${m.id===uid?' (jij)':''}</option>`).join('');$('cBy').value=M[by]?by:uid;
     const was=new Set([...$('cSplit').querySelectorAll('input:not(:checked)')].map(i=>i.value));
     $('cSplit').innerHTML=members().map(m=>`<label><input type="checkbox" value="${esc(m.id)}" ${was.has(m.id)||m.active===false?'':'checked'}> ${esc(m.name)}${sizeOf(m.id)>1?' ('+sizeOf(m.id)+')':''}</label>`).join('');
-  }renderEvCosts()}
+  }renderEvCosts();forInfo()}
+const cFor=()=>($('costF').querySelector('input[name=cFor]:checked')||{}).value||'all';
+function splitW(){const ev={key:regKey},w={},f=cFor();
+  if(f==='pick')$('cSplit').querySelectorAll('input:checked').forEach(i=>w[i.value]=cnt(regKey,i.value));
+  else coming(ev).filter(m=>f!=='eat'||EAT.get(regKey+'__'+m.id)?.yes).forEach(m=>w[m.id]=cnt(regKey,m.id));
+  return w}
+function forInfo(){if(!regKey)return;const food=!!(P[regKey]||{}).food;$('cForEat').hidden=!food;if(!food&&cFor()==='eat')$('costF').querySelector('input[value=all]').checked=true;
+  $('cSplit').hidden=cFor()!=='pick';const w=splitW(),n=Object.values(w).reduce((a,x)=>a+x,0);
+  $('cForInfo').textContent=cFor()==='pick'?'Verdeeld naar het aantal personen per huishouden.':n?'Wordt verdeeld over '+n+(n===1?' persoon':' personen')+(cFor()==='eat'?' die mee-eten':' die komen')+'.':cFor()==='eat'?'Nog niemand heeft aangegeven mee te eten.':''}
+$('costF').addEventListener('change',e=>{if(e.target.name==='cFor'||e.target.closest('#cSplit'))forInfo()});
 $('costF').addEventListener('submit',async e=>{e.preventDefault();const amt=parseAmt($('cAmt').value);if(!amt){toast('Vul een geldig bedrag in');return}
-  const wts={};$('cSplit').querySelectorAll('input:checked').forEach(i=>wts[i.value]=sizeOf(i.value));if(!Object.keys(wts).length){toast('Kies over wie het verdeeld wordt');return}
   if(!regKey){toast('Kies eerst een borrel');return}
+  const wts=splitW();if(!Object.keys(wts).length){toast(cFor()==='eat'?'Nog niemand heeft aangegeven mee te eten':'Kies voor wie de kosten zijn');return}
   const d={by:$('cBy').value||uid,amt,what:$('cWhat').value.trim().slice(0,80),date:evDate(regKey)||ymd(new Date()),ev:regKey,w:wts,add:uid,at:F.serverTimestamp(),done:false};
-  if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/costs')),d))){$('cWhat').value='';$('cAmt').value='';$('costF').querySelector('details').open=false;document.activeElement.blur();toast('Kosten toegevoegd')}});
+  if(await w(()=>F.setDoc(F.doc(F.collection(fs,'vgroups/'+gid+'/costs')),d))){$('cWhat').value='';$('cAmt').value='';$('costF').querySelector('details').open=false;$('costF').querySelector('input[value=all]').checked=true;forInfo();document.activeElement.blur();toast('Kosten toegevoegd')}});
 
 // ---- chat ----
 let CH=[];
