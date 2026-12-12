@@ -149,6 +149,7 @@ textarea{min-height:90px}
           </div>
           <label>Vaste locatie <small>(optioneel)</small><input id="ngLoc" maxlength="80" placeholder="Leeg = bij de host thuis"></label>
           <label>Jouw naam<input id="ngMe" maxlength="40" placeholder="Zoals anderen je kennen" required></label>
+          <label>Met hoeveel personen kom je meestal?<input id="ngSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
           <label>Jouw adres <small>(optioneel)</small><input id="ngAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
           <button class="btn">Groep aanmaken</button>
         </form>
@@ -167,7 +168,8 @@ textarea{min-height:90px}
     <div class="start">
       <div class="coaster" style="max-width:340px"><div class="k" id="jBy">Uitnodiging</div><div class="d disp" id="jName" style="font-size:clamp(26px,6vw,36px)">…</div><div class="w">Doe je mee?</div></div>
       <form class="grid panel" id="joinF">
-        <label>Jouw naam<input id="jMe" maxlength="40" placeholder="Zoals de anderen je kennen" required></label>
+        <label>Jouw naam<input id="jMe" maxlength="40" placeholder="Zoals de anderen je kennen" required><small>Kom je met je gezin? Eén aanmelding is genoeg; vul hieronder het aantal in.</small></label>
+        <label>Met hoeveel personen kom je meestal?<input id="jSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
         <label>Jouw adres <small>(optioneel)</small><input id="jAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
         <button class="btn big">Ik doe mee</button>
         <button type="button" class="btn ghost" id="jNo">Nee, bedankt</button>
@@ -182,7 +184,7 @@ textarea{min-height:90px}
         <div class="actions" id="actions"></div>
       </div>
       <div style="display:grid;gap:16px">
-        <div class="panel"><h3>Wie komen er?</h3><ul class="people" id="ppl"></ul><p class="muted small" style="margin:10px 0 0">Iedereen is standaard aangemeld. Doorgestreept is afgemeld.</p>
+        <div class="panel"><h3>Wie komen er?</h3><div id="pplWrap"><ul class="people" id="ppl"></ul><p class="muted small" id="pplNote" style="margin:10px 0 0"></p></div>
           <button class="btn ghost sm" data-invite="1" style="margin-top:12px">Iemand uitnodigen</button></div>
         <div class="panel"><h3>Agendapunten</h3><div id="agl"></div></div>
       </div>
@@ -219,6 +221,7 @@ textarea{min-height:90px}
       </div>
       <label>Standaardlocatie<input id="sLoc" maxlength="80" placeholder="Leeg = bij de host thuis"><small>Laat leeg om steeds het adres van de host te gebruiken.</small></label>
       <label>Jouw naam in deze groep<input id="sMe" maxlength="40"></label>
+      <label>Met hoeveel personen kom je meestal?<input id="sSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
       <label>Jouw adres <small>(optioneel)</small><input id="sAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
       <button class="btn">Opslaan</button>
     </form>
@@ -277,7 +280,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
   json(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}};
 
 let F=null,fs=null,uid=null,gid=null,unsub=[];
-let G=null,S={...DEF},M={},E={},A=new Set(),loaded={},editKey=null,pendingJoin=null;
+let G=null,S={...DEF},M={},E={},A=new Map(),loaded={},editKey=null,pendingJoin=null;
 let groups=ls.json('vrijmibo.groups',[]);
 
 function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2800)}
@@ -330,7 +333,10 @@ function upcoming(){
 const hostTxt=ev=>(ev.host?nm(ev.host)+(ev.ok?' ✓ bevestigd':' (voorgesteld)'):'nog niemand')+(ev.instead&&ev.host?', in plaats van '+nm(ev.instead):'');
 const mapLink=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const locHtml=ev=>ev.loc?(ev.atHost?'bij '+esc(nm(ev.host))+', ':'')+esc(ev.loc):'';
-const isOut=(k,m)=>A.has(k+'__'+m);
+const isOut=(k,m)=>{const d=A.get(k+'__'+m);return !!d&&d.out!==false};
+const sizeOf=m=>Math.max(1,Math.min(20,+(M[m]?.size)||1));
+const cnt=(k,m)=>{const d=A.get(k+'__'+m);return d&&d.out===false&&d.n?d.n:sizeOf(m)};
+const persons=ev=>coming(ev).reduce((t,m)=>t+cnt(ev.key,m.id),0);
 const coming=ev=>members().filter(m=>!isOut(ev.key,m.id));
 
 // ---- agenda ----
@@ -394,22 +400,26 @@ function renderNext(){
   const ev=upcoming().find(e=>!e.cx);const d=parse(ev.date);const ppl=coming(ev);const out=isOut(ev.key,uid);
   c.innerHTML=`<div class="k">${ev.date===ymd(new Date())?'Vandaag!':esc(ev.title)}</div><div class="d disp">${esc(longDate(d))}</div>
    <div class="w">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div><div class="h">Host: ${esc(hostTxt(ev))}</div>
-   <div class="cnt">${ppl.length} van ${members().length} komen</div>`;
+   ${ev.host===uid?`<div class="cnt">${persons(ev)} personen komen</div>`:''}`;
   act.innerHTML=`<div class="status ${out?'outs':'in'}">${out?'Je bent afgemeld':'Je bent aangemeld'}${ev.host===uid?' en jij bent de host':''}</div>
    ${ev.host===uid&&!ev.ok?`<div class="note" style="margin:0"><b>Jij bent voorgesteld als host${ev.instead?', omdat '+esc(nm(ev.instead))+' niet kan':''}.</b> Bevestig je het?</div>`:''}
    ${!ev.host?`<div class="note" style="margin:0">Er is nog geen host. Kun jij?</div>`:''}
+   ${!out?`<div style="display:flex;align-items:center;justify-content:center;gap:12px"><button class="btn ghost sm" data-cnt="-1" data-k="${esc(ev.key)}" aria-label="Minder personen">−</button><span><b>${cnt(ev.key,uid)}</b> ${cnt(ev.key,uid)===1?'persoon':'personen'}</span><button class="btn ghost sm" data-cnt="1" data-k="${esc(ev.key)}" aria-label="Meer personen">+</button></div>`:''}
    <button class="btn big ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Toch aanmelden':'Afmelden'}</button>
    ${hostBtns(ev,out,false)}
    <div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" data-ed="${esc(ev.key)}">Bewerken</button><button class="btn ghost" style="flex:1" data-calk="${esc(ev.key)}">In mijn agenda</button></div>
    ${ev.loc?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="${mapLink(ev.loc)}" target="_blank" rel="noopener">Route naar de borrel</a>`:''}`;
-  $('ppl').innerHTML=members().map(m=>`<li class="${isOut(ev.key,m.id)?'x':ev.host===m.id?'host':''}">${esc(m.name)}${ev.host===m.id?' · host':''}${m.id===uid?' (jij)':''}</li>`).join('');
+  if(ev.host===uid){$('ppl').hidden=false;
+    $('ppl').innerHTML=members().map(m=>{const o=isOut(ev.key,m.id),c=cnt(ev.key,m.id);return `<li class="${o?'x':ev.host===m.id?'host':''}">${esc(m.name)}${!o&&c>1?' +'+(c-1):''}${m.id===uid?' (jij)':''}</li>`}).join('');
+    $('pplNote').textContent='Als host zie jij wie er komen: '+persons(ev)+' personen in totaal. Doorgestreept is afgemeld. De anderen zien dit niet.'}
+  else{$('ppl').hidden=true;$('ppl').innerHTML='';$('pplNote').textContent='Wie er komen is een verrassing: alleen de host ziet dat. Iedereen is standaard aangemeld.'}
   $('agl').innerHTML=ev.agenda.length?'<ul class="agenda">'+ev.agenda.map(a=>`<li>${esc(a)}</li>`).join('')+'</ul>':'<p class="muted" style="margin:0">Nog geen punten. Voeg ze toe via Bewerken.</p>'}
 function renderAgenda(){if(!ready())return;
-  $('evl').innerHTML=upcoming().map(ev=>{const d=parse(ev.date);const n=coming(ev).length;const out=isOut(ev.key,uid);
+  $('evl').innerHTML=upcoming().map(ev=>{const d=parse(ev.date);const out=isOut(ev.key,uid);
     return `<li class="row${ev.cx?' cx':''}"><div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div>
     <div><div class="t">${esc(ev.title)} ${ev.kind==='x'?'<span class="tag">extra</span>':''} ${ev.cx?'<span class="tag red">gaat niet door</span>':''}</div>
     <div class="small">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div>
-    <div class="small muted">Host: ${esc(hostTxt(ev))} · ${n} aangemeld${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
+    <div class="small muted">Host: ${esc(hostTxt(ev))}${ev.host===uid?' · '+persons(ev)+' personen':''}${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
     <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>${hostBtns(ev,out,true)}`:''}<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button></div></li>`}).join('')}
 function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=isAdmin();
   $('grpH').textContent=S.name||'Groep';
@@ -422,14 +432,14 @@ function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=i
     ${m.id!==uid?`<button class="btn ghost sm" data-adm="${esc(m.id)}">Maak beheerder</button><button class="btn ghost sm" data-del="${esc(m.id)}" aria-label="Verwijder ${esc(m.name)}">Verwijder</button>`:''}`:''}</div>`}).join('');
   $('leave').hidden=adm&&ms.length>1}
 function fillSettings(){if($('setF').contains(document.activeElement))return;
-  $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';$('sMe').value=M[uid]?.name||'';$('sAddr').value=M[uid]?.addr||''}
+  $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';$('sMe').value=M[uid]?.name||'';$('sAddr').value=M[uid]?.addr||'';$('sSize').value=sizeOf(uid)}
 function render(){renderNext();renderAgenda();renderGroup();fillSettings();renderGSel()}
 
 function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','instellingen'].includes(v)?v:'borrel')}
 addEventListener('hashchange',route);
 
 // ---- groep openen ----
-function closeGroup(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];gid=null;G=null;M={};E={};A=new Set();loaded={}}
+function closeGroup(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];gid=null;G=null;M={};E={};A=new Map();loaded={}}
 function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   const timer=setTimeout(()=>note('De planning laadt nog niet. Controleer je internetverbinding.'),10000);
   const done=k=>{loaded[k]=1;if(ready()){clearTimeout(timer);note('')}render()};
@@ -438,7 +448,7 @@ function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/members'),q=>{M={};q.docs.forEach(d=>M[d.id]=d.data());
     if(!q.metadata.fromCache&&!M[uid]){fail({code:'permission-denied'});return}done('m')},fail));
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/events'),q=>{E={};q.docs.forEach(d=>E[d.id]=d.data());done('e')},fail));
-  unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/absences'),q=>{A=new Set(q.docs.map(d=>d.id));done('a')},fail));
+  unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/absences'),q=>{A=new Map(q.docs.map(d=>[d.id,d.data()]));done('a')},fail));
   route()}
 function startScreen(){show('start');if(!$('ngStart').value)$('ngStart').value=ymd(new Date());$('backApp').hidden=!groups.length}
 
@@ -455,12 +465,12 @@ $('backApp').addEventListener('click',()=>openGroup(ls.get('vrijmibo.cur')||grou
 $('newG').addEventListener('submit',async e=>{e.preventDefault();const name=$('ngName').value.trim(),me=$('ngMe').value.trim();if(!name||!me||!uid)return;
   const id=rid(20);const b=e.submitter;if(b)b.disabled=true;
   const ok=await w(async()=>{await F.setDoc(F.doc(fs,'vgroups/'+id),{...DEF,name,day:+$('ngDay').value,every:+$('ngEvery').value,time:$('ngTime').value||'16:30',start:$('ngStart').value||ymd(new Date()),loc:$('ngLoc').value.trim(),adminUid:uid,created:F.serverTimestamp()});
-    await F.setDoc(F.doc(fs,'vgroups/'+id+'/members/'+uid),{name:me,addr:$('ngAddr').value.trim(),invitedBy:null,order:Date.now(),active:true,joined:F.serverTimestamp()})});
+    await F.setDoc(F.doc(fs,'vgroups/'+id+'/members/'+uid),{name:me,addr:$('ngAddr').value.trim(),size:Math.max(1,Math.min(20,+$('ngSize').value||1)),invitedBy:null,order:Date.now(),active:true,joined:F.serverTimestamp()})});
   if(b)b.disabled=false;
   if(ok){rememberGroup(id,name);$('newG').reset();openGroup(id);location.hash='#groep';toast('Groep aangemaakt. Nodig nu mensen uit!');setTimeout(openInvite,700)}});
 $('pasteF').addEventListener('submit',e=>{e.preventDefault();const inv=parseInvite($('pasteL').value);if(!inv){toast('Dit is geen geldige uitnodigingslink');return}$('pasteL').value='';showJoin(inv)});
 $('joinF').addEventListener('submit',async e=>{e.preventDefault();const inv=pendingJoin,me=$('jMe').value.trim();if(!inv||!me)return;
-  let ok=true;try{await F.setDoc(F.doc(fs,'vgroups/'+inv.g+'/members/'+uid),{name:me,addr:$('jAddr').value.trim(),invitedBy:inv.by,order:Date.now(),active:true,joined:F.serverTimestamp()})}catch(err){ok=false;toast(err&&err.code==='permission-denied'?'Deze uitnodiging kun je niet (meer) gebruiken. Vraag om een nieuwe.':'Meedoen lukte niet, controleer je internet')}
+  let ok=true;try{await F.setDoc(F.doc(fs,'vgroups/'+inv.g+'/members/'+uid),{name:me,addr:$('jAddr').value.trim(),size:Math.max(1,Math.min(20,+$('jSize').value||1)),invitedBy:inv.by,order:Date.now(),active:true,joined:F.serverTimestamp()})}catch(err){ok=false;toast(err&&err.code==='permission-denied'?'Deze uitnodiging kun je niet (meer) gebruiken. Vraag om een nieuwe.':'Meedoen lukte niet, controleer je internet')}
   if(ok){pendingJoin=null;rememberGroup(inv.g,$('jName').textContent);openGroup(inv.g);location.hash='#borrel';toast('Welkom '+me+'!')}});
 $('jNo').addEventListener('click',()=>{pendingJoin=null;if(groups.length)openGroup(ls.get('vrijmibo.cur')||groups[0].id);else startScreen()});
 $('leave').addEventListener('click',async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker weten? Tik nog eens';setTimeout(()=>{b.dataset.sure='';b.textContent='Groep verlaten'},3500);return}
@@ -470,7 +480,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(ds.tg){const k=ds.tg;const ref=gp('absences/'+k+'__'+uid);b.disabled=true;
     if(isOut(k,uid)){if(await w(()=>F.deleteDoc(ref)))openCal(k,'Je bent aangemeld!')}
     else{const before=upcoming().find(x=>x.key===k);const wasHost=before&&before.host===uid;
-      if(await w(()=>F.setDoc(ref,{ev:k,m:uid}))&&wasHost){if(before.fixedHost===uid)await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:before.kind,date:before.date,host:'',hostOk:false}));
+      if(await w(()=>F.setDoc(ref,{ev:k,m:uid,out:true}))&&wasHost){if(before.fixedHost===uid)await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:before.kind,date:before.date,host:'',hostOk:false}));
         const after=upcoming().find(x=>x.key===k);hostGone(after||before)}}
     b.disabled=false}
   else if(ds.vol||ds.acc||ds.decl){const k=ds.vol||ds.acc||ds.decl;const ev=upcoming().find(x=>x.key===k);if(!ev)return;
@@ -481,6 +491,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     else{const decl=[...new Set([...(base.decl||[]),uid])];const upd={...base,decl};if(base.host===uid){upd.host='';upd.hostOk=false}
       if(await w(()=>F.setDoc(gp('events/'+k),upd))){const after=upcoming().find(x=>x.key===k);hostGone(after||ev,true)}}}
   else if(ds.tell){shareText(tellText)}
+  else if(ds.cnt){const k=ds.k,n=Math.max(1,Math.min(20,cnt(k,uid)+(+ds.cnt)));const ref=gp('absences/'+k+'__'+uid);
+    await w(()=>n===sizeOf(uid)?F.deleteDoc(ref):F.setDoc(ref,{ev:k,m:uid,out:false,n}))}
   else if(ds.calk)openCal(ds.calk);
   else if(ds.cal)addCal(ds.cal);
   else if(ds.invite)openInvite();
@@ -496,8 +508,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 $('setF').addEventListener('submit',async e=>{e.preventDefault();
   const s={name:$('sName').value.trim()||'Vrijmibo',day:+$('sDay').value,every:+$('sEvery').value,time:$('sTime').value||'16:30',start:$('sStart').value||ymd(new Date()),loc:$('sLoc').value.trim()};
-  const me=$('sMe').value.trim(),addr=$('sAddr').value.trim();
-  const ok=await w(async()=>{await F.updateDoc(gp(),s);if((me&&me!==M[uid]?.name)||addr!==(M[uid]?.addr||''))await F.updateDoc(gp('members/'+uid),{name:me||M[uid]?.name||'?',addr})});
+  const me=$('sMe').value.trim(),addr=$('sAddr').value.trim(),size=Math.max(1,Math.min(20,+$('sSize').value||1));
+  const ok=await w(async()=>{await F.updateDoc(gp(),s);if((me&&me!==M[uid]?.name)||addr!==(M[uid]?.addr||'')||size!==sizeOf(uid))await F.updateDoc(gp('members/'+uid),{name:me||M[uid]?.name||'?',addr,size})});
   if(ok){document.activeElement.blur();toast('Opgeslagen')}});
 
 function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):null;
