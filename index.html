@@ -47,7 +47,8 @@ a{color:inherit}
 .top h1::after{content:"";display:block;width:34px;height:1px;background:var(--gold);margin-top:6px}
 .tabs{display:flex;width:100%;margin-top:4px}
 .tabs a{position:relative;flex:1;color:#bfb6a2;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px;min-height:52px;border-bottom:2px solid transparent}
-.tabs .tl{font-size:11px;font-weight:500;letter-spacing:.02em}
+.tabs .tl{font-size:11px;font-weight:500;letter-spacing:.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs a{min-width:0}
 .tabs .dot{position:absolute;top:6px;left:calc(50% + 8px);margin:0;border:2px solid var(--em)}
 .gbtn{background:none;border:0;padding:0;margin-right:auto;display:flex;align-items:center;gap:8px;color:inherit;text-align:left;min-height:44px;cursor:pointer}
 .gbtn h1{margin-right:0}
@@ -141,7 +142,9 @@ textarea{min-height:90px}
 .chatF{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0453a;margin-left:6px;vertical-align:middle}
 .dot[hidden]{display:none}
-.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:11;background:var(--em);color:#f3ecdc;border:1px solid var(--gold);border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:94vw}
+.upd{background:var(--em);color:#f3ecdc;border:1px solid var(--gold);border-radius:8px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 18px;line-height:1.35}
+.upd span{flex:1;min-width:0}
+.upd .btn{flex:none;white-space:nowrap}
 .upd .btn{background:var(--gold);border-color:var(--gold);color:#16211d}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:64px minmax(0,1fr)}.row .r{grid-column:1/-1;justify-content:flex-start}.date b{font-size:30px}.two{grid-template-columns:minmax(0,1fr)}.top h1{font-size:26px}.tabs .tl{font-size:10.5px}}
@@ -620,9 +623,9 @@ function renderChat(){const box=$('msgs');const atEnd=box.scrollHeight-box.scrol
 
 // ---- updates ----
 function showUpdate(text,label,fn){if($('upd'))return;const d=document.createElement('div');d.className='upd';d.id='upd';d.innerHTML=`<span>${esc(text)}</span><button class="btn sm">${esc(label)}</button>`;
-  d.querySelector('button').onclick=fn;document.body.appendChild(d)}
+  d.querySelector('button').onclick=fn;const m=document.querySelector('main.wrap')||document.body;m.insertBefore(d,m.firstChild);scrollTo(0,0)}
 function checkShell(){try{const v=window.VrijmiboAndroid&&window.VrijmiboAndroid.version?+window.VrijmiboAndroid.version():0;
-  if(v&&CFG.apkVersion&&v<CFG.apkVersion&&CFG.apkUrl)showUpdate('Nieuwe versie van de app beschikbaar','Updaten',()=>{location.href=CFG.apkUrl})}catch(e){}}
+  if(v&&CFG.apkVersion&&v<CFG.apkVersion&&CFG.apkUrl)showUpdate('Nieuwe versie beschikbaar','Updaten',()=>{location.href=CFG.apkUrl})}catch(e){}}
 // ---- weergave ----
 function renderGSel(){const inApp=!!gid&&$('tabs').hidden===false;
   $('gTitle').textContent=inApp&&G?(S.name||'Vrijmibo'):'Vrijmibo';$('gCar').hidden=!inApp;$('meBtn').hidden=!inApp;
