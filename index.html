@@ -43,6 +43,7 @@ button{cursor:pointer}
 .top h1{font-size:30px;margin-right:auto}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs a{color:#2a1a0e;text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[hidden]{display:none}
 .tabs a[aria-current]{background:#2a1a0e;color:#ffe39a}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
 .view{display:none}.view.on{display:block}
@@ -122,7 +123,7 @@ textarea{min-height:90px}
   <h1 id="gTitle">Vrijmibo</h1>
   <select id="gSel" class="gsel" aria-label="Kies groep" hidden></select>
   <nav class="tabs" aria-label="Onderdelen" id="tabs" hidden>
-    <a href="#borrel">Volgende</a><a href="#agenda">Agenda</a><a href="#groep">Groep</a><a href="#instellingen">Instellingen</a>
+    <a href="#borrel">Volgende</a><a href="#agenda">Agenda</a><a href="#groep">Groep</a><a href="#instellingen" id="tabSet" hidden>Instellingen</a>
   </nav>
 </header>
 
@@ -200,6 +201,15 @@ textarea{min-height:90px}
     <div class="head"><h2 id="grpH">Groep</h2><button class="btn" data-invite="1">Uitnodigen</button></div>
     <p class="muted" id="grpInfo"></p>
     <div id="ml" style="display:grid;gap:8px;max-width:640px"></div>
+    <div class="panel" style="max-width:640px;margin-top:24px">
+      <h3>Mijn gegevens</h3>
+      <form class="grid" id="meF">
+      <label>Jouw naam<input id="pMe" maxlength="40"></label>
+      <label>Met hoeveel personen kom je meestal?<input id="pSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
+      <label>Jouw adres <small>(optioneel)</small><input id="pAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
+        <button class="btn">Opslaan</button>
+      </form>
+    </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
       <button class="btn ghost" id="toStart">Andere groep starten of openen</button>
       <button class="btn ghost" id="leave">Groep verlaten</button>
@@ -220,9 +230,6 @@ textarea{min-height:90px}
         <label>Eerste borrel vanaf<input id="sStart" type="date"><small>Hier telt de hostrotatie vanaf.</small></label>
       </div>
       <label>Standaardlocatie<input id="sLoc" maxlength="80" placeholder="Leeg = bij de host thuis"><small>Laat leeg om steeds het adres van de host te gebruiken.</small></label>
-      <label>Jouw naam in deze groep<input id="sMe" maxlength="40"></label>
-      <label>Met hoeveel personen kom je meestal?<input id="sSize" type="number" min="1" max="20" value="1" inputmode="numeric"><small>Bijvoorbeeld je hele gezin. Per borrel kun je dit aanpassen.</small></label>
-      <label>Jouw adres <small>(optioneel)</small><input id="sAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
       <button class="btn">Opslaan</button>
     </form>
   </section>
@@ -432,10 +439,11 @@ function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=i
     ${m.id!==uid?`<button class="btn ghost sm" data-adm="${esc(m.id)}">Maak beheerder</button><button class="btn ghost sm" data-del="${esc(m.id)}" aria-label="Verwijder ${esc(m.name)}">Verwijder</button>`:''}`:''}</div>`}).join('');
   $('leave').hidden=adm&&ms.length>1}
 function fillSettings(){if($('setF').contains(document.activeElement))return;
-  $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';$('sMe').value=M[uid]?.name||'';$('sAddr').value=M[uid]?.addr||'';$('sSize').value=sizeOf(uid)}
-function render(){renderNext();renderAgenda();renderGroup();fillSettings();renderGSel()}
+  $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';}
+function fillMe(){if($('meF').contains(document.activeElement))return;$('pMe').value=M[uid]?.name||'';$('pAddr').value=M[uid]?.addr||'';$('pSize').value=sizeOf(uid)}
+function render(){$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
 
-function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','instellingen'].includes(v)?v:'borrel')}
+function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep'].includes(v)||(v==='instellingen'&&isAdmin())?v:'borrel')}
 addEventListener('hashchange',route);
 
 // ---- groep openen ----
@@ -508,10 +516,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 $('setF').addEventListener('submit',async e=>{e.preventDefault();
   const s={name:$('sName').value.trim()||'Vrijmibo',day:+$('sDay').value,every:+$('sEvery').value,time:$('sTime').value||'16:30',start:$('sStart').value||ymd(new Date()),loc:$('sLoc').value.trim()};
-  const me=$('sMe').value.trim(),addr=$('sAddr').value.trim(),size=Math.max(1,Math.min(20,+$('sSize').value||1));
-  const ok=await w(async()=>{await F.updateDoc(gp(),s);if((me&&me!==M[uid]?.name)||addr!==(M[uid]?.addr||'')||size!==sizeOf(uid))await F.updateDoc(gp('members/'+uid),{name:me||M[uid]?.name||'?',addr,size})});
+  if(!isAdmin()){toast('Alleen de beheerder kan dit wijzigen');return}
+  const ok=await w(()=>F.updateDoc(gp(),s));
   if(ok){document.activeElement.blur();toast('Opgeslagen')}});
 
+$('meF').addEventListener('submit',async e=>{e.preventDefault();
+  const me=$('pMe').value.trim()||M[uid]?.name||'?',addr=$('pAddr').value.trim(),size=Math.max(1,Math.min(20,+$('pSize').value||1));
+  if(await w(()=>F.updateDoc(gp('members/'+uid),{name:me,addr,size}))){document.activeElement.blur();toast('Je gegevens zijn opgeslagen')}});
 function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):null;
   $('shT').textContent=ev?'Borrel bewerken':'Extra borrel';
   $('eTitle').value=ev?ev.title:'Extra borrel';$('eDate').value=ev?ev.date:ymd(new Date());$('eDate').disabled=!!(ev&&ev.kind==='r');
