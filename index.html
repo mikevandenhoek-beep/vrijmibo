@@ -261,7 +261,7 @@ textarea{min-height:90px}
   </section>
 
   <section id="v-groep" class="view">
-    <div class="head"><h2 id="grpH">Groep</h2><button class="btn" data-invite="1">Uitnodigen</button></div>
+    <div class="head"><h2 id="grpH">Groep</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="renG" hidden>Naam wijzigen</button><button class="btn" data-invite="1">Uitnodigen</button></div></div>
     <p class="muted" id="grpInfo"></p>
     <div id="ml" style="display:grid;gap:8px;max-width:640px"></div>
   </section>
@@ -642,7 +642,7 @@ function fillSettings(){if($('setF').contains(document.activeElement))return;
   $('sName').value=S.name||'';$('sDay').value=String(S.day);$('sEvery').value=String(S.every);$('sTime').value=S.time||'';$('sStart').value=S.start||'';$('sLoc').value=S.loc||'';}
 function fillMe(){if($('meF').contains(document.activeElement))return;$('pMe').value=M[uid]?.name||'';$('pAddr').value=M[uid]?.addr||'';$('pSize').value=sizeOf(uid)}
 function renderMine(){$('myGroups').innerHTML=groups.map(g=>`<li class="mrow"><span class="n">${esc(g.name)}${g.id===gid?' <span class="badge">open</span>':''}</span>${g.id!==gid?`<button class="btn ghost sm" data-open="${esc(g.id)}">Openen</button>`:''}</li>`).join('')}
-function render(){document.querySelectorAll('[data-invite]').forEach(b=>b.hidden=!canInvite());renderMine();renderCosts();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
+function render(){document.querySelectorAll('[data-invite]').forEach(b=>b.hidden=!canInvite());renderMine();renderCosts();renderDots();renderChatDot();$('newEv').hidden=!isAdmin();$('renG').hidden=!isAdmin();$('tabSet').hidden=!isAdmin();if(!isAdmin()&&location.hash==='#instellingen')location.hash='#borrel';else if(isAdmin()&&location.hash==='#instellingen'&&$('tabs').hidden===false&&!$('v-instellingen').classList.contains('on'))route();renderNext();renderAgenda();renderGroup();fillSettings();fillMe();renderGSel()}
 
 function route(){if(!gid)return;const v=(location.hash||'#borrel').slice(1);show(['borrel','agenda','groep','chat','kosten','mijn'].includes(v)||(v==='instellingen'&&isAdmin())?v:'borrel')}
 addEventListener('hashchange',route);
@@ -670,6 +670,7 @@ $('tourSkip').addEventListener('click',()=>{if(tourI){tourI--;drawTour()}else en
 {let x0=null;$('tour').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
  $('tour').addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)<50)return;
   if(dx<0&&tourI<tourCards.length-1){tourI++;drawTour()}else if(dx>0&&tourI>0){tourI--;drawTour()}})}
+$('renG').addEventListener('click',()=>{location.hash='#instellingen';setTimeout(()=>{$('sName').focus();$('sName').select()},150)});
 $('howBtn').addEventListener('click',()=>{if(gid&&G)showTour()});
 let tourAfterCreate=null;
 function maybeTour(){if(!gid||!G||!M[uid]||$('tour').classList.contains('on')||ls.get('vrijmibo.tour.'+gid))return;const f=tourAfterCreate;tourAfterCreate=null;showTour(f)}
