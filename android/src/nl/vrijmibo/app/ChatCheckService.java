@@ -95,6 +95,82 @@ public class ChatCheckService extends JobService {
             sp.edit().putLong("notified." + gid, at).apply();
             notify(c, gid.hashCode(), gname, str(f, "name") + ": " + str(f, "text"));
         }
+        checkHosts(c, sp, cfg, project, me, idToken);
+    }
+
+    static final String[] DAGEN = {"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"};
+    static final String[] MAANDEN = {"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"};
+
+    /** Host-meldingen: voorgesteld als host (nog bevestigen) en een herinnering in de week zelf. */
+    static void checkHosts(Context c, SharedPreferences sp, JSONObject cfg, String project, String me, String idToken) throws Exception {
+        JSONArray hosts = cfg.optJSONArray("hosts");
+        if (hosts == null) return;
+        SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        long t0 = df.parse(df.format(today.getTime())).getTime();
+        java.util.HashSet<String> askSeen = new java.util.HashSet<String>();
+        for (int i = 0; i < hosts.length(); i++) {
+            JSONObject h = hosts.getJSONObject(i);
+            String g = h.getString("g"), k = h.getString("k"), d = h.getString("d");
+            long dt; try { dt = df.parse(d).getTime(); } catch (Exception e) { continue; }
+            long days = Math.round((dt - t0) / 86400000.0);
+            if (days < 0) continue;
+            boolean ok = h.optBoolean("ok");
+            boolean firstOpen = !ok && askSeen.add(g);   // alleen de eerstvolgende onbevestigde beurt per groep
+            boolean wantRemind = days <= 6 && !sp.getBoolean("remind." + g + k, false);
+            boolean wantAsk = firstOpen && days <= 28 && !sp.getBoolean("ask." + g + k, false);
+            if (!wantRemind && !wantAsk) continue;
+            // Controleer of het nog klopt: afgezegd, afgemeld of iemand anders host?
+            String base = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/vgroups/" + g;
+            try {
+                String ev = get(base + "/events/" + k, idToken);
+                if (ev != null) {
+                    JSONObject f = new JSONObject(ev).optJSONObject("fields");
+                    if (f != null) {
+                        JSONObject cx = f.optJSONObject("cx");
+                        if (cx != null && cx.optBoolean("booleanValue")) continue;
+                        String host = str(f, "host");
+                        JSONObject hok = f.optJSONObject("hostOk");
+                        if (host.length() > 0 && !host.equals(me) && hok != null && hok.optBoolean("booleanValue")) continue;
+                        if (host.equals(me) && hok != null && hok.optBoolean("booleanValue")) { ok = true; wantAsk = false; }
+                    }
+                }
+                String ab = get(base + "/absences/" + k + "__" + me, idToken);
+                if (ab != null) {
+                    JSONObject f = new JSONObject(ab).optJSONObject("fields");
+                    JSONObject out = f == null ? null : f.optJSONObject("out");
+                    if (out == null || out.optBoolean("booleanValue")) continue;
+                }
+            } catch (Exception e) { continue; }
+            java.util.Calendar cal = java.util.Calendar.getInstance(); cal.setTimeInMillis(dt);
+            String when = DAGEN[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1] + " " + cal.get(java.util.Calendar.DAY_OF_MONTH) + " " + MAANDEN[cal.get(java.util.Calendar.MONTH)];
+            String time = h.optString("t", "");
+            String gname = h.optString("n", "Vrijmibo");
+            if (wantRemind) {
+                sp.edit().putBoolean("remind." + g + k, true).putBoolean("ask." + g + k, true).apply();
+                notify(c, (g + k + "r").hashCode(), "Hé, jij host deze week!",
+                    gname + ": " + (days == 0 ? "vandaag" : when) + (time.length() > 0 ? " om " + time : "") + "." + (ok ? "" : " Bevestig je het nog even in de app?"));
+            } else if (wantAsk) {
+                sp.edit().putBoolean("ask." + g + k, true).apply();
+                notify(c, (g + k + "a").hashCode(), "Jij bent aan de beurt als host",
+                    gname + ": " + when + (time.length() > 0 ? " om " + time : "") + ". Bevestig je het in de app?");
+            }
+        }
+    }
+
+    /** GET; null bij 404 (document bestaat niet). */
+    static String get(String url, String bearer) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setConnectTimeout(15000); h.setReadTimeout(15000);
+        h.setRequestProperty("Authorization", "Bearer " + bearer);
+        int code = h.getResponseCode();
+        if (code == 404) return null;
+        if (code >= 400) throw new Exception("HTTP " + code);
+        InputStream in = h.getInputStream();
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        return b.toString("UTF-8");
     }
 
     static String str(JSONObject f, String k) { return str(f, k, "stringValue"); }
@@ -140,7 +216,7 @@ public class ChatCheckService extends JobService {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             Class<?> ch = Class.forName("android.app.NotificationChannel");
             Object chan = ch.getConstructor(String.class, CharSequence.class, int.class)
-                .newInstance(CHANNEL, "Chatberichten", 3 /* IMPORTANCE_DEFAULT */);
+                .newInstance(CHANNEL, "Vrijmibo-meldingen", 3 /* IMPORTANCE_DEFAULT */);
             ch.getMethod("setShowBadge", boolean.class).invoke(chan, true);
             NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, chan);
         } catch (Exception e) { }

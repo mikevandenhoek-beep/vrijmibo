@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String HOST = "mikevandenhoek-beep.github.io";
     static final String START = "https://" + HOST + "/vrijmibo/";
-    static final int SHELL_VERSION = 14;
+    static final int SHELL_VERSION = 15;
     static volatile boolean visible = false;
     WebView web;
 

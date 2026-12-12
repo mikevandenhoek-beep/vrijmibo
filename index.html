@@ -606,7 +606,9 @@ function renderDots(){const ph=pendingHost();document.querySelector('.tabs a[hre
 let authRef=null,lastSync='';
 function syncNative(){const b=window.VrijmiboAndroid;if(!b||!b.setSync||!authRef||!authRef.currentUser)return;
   const seen={};for(const g of groups)seen[g.id]=+(ls.get('vrijmibo.seen.'+g.id)||0);
-  const data=JSON.stringify({apiKey:CFG.firebase.apiKey,projectId:CFG.firebase.projectId,uid,refreshToken:authRef.currentUser.refreshToken,groups,seen});
+  if(gid&&ready()){const mine=upcoming().filter(e=>!e.cx&&e.host===uid).slice(0,6).map(e=>({g:gid,n:S.name||'Vrijmibo',k:e.key,d:e.date,t:e.time,ok:!!e.ok}));ls.set('vrijmibo.hosts.'+gid,JSON.stringify(mine))}
+  const hosts=[];for(const g of groups)hosts.push(...ls.json('vrijmibo.hosts.'+g.id,[]));
+  const data=JSON.stringify({apiKey:CFG.firebase.apiKey,projectId:CFG.firebase.projectId,uid,refreshToken:authRef.currentUser.refreshToken,groups,seen,hosts});
   if(data===lastSync)return;lastSync=data;try{b.setSync(data)}catch(e){}}
 function renderChatDot(){const unread=chatChannels().some(c=>chUnread(c)&&!(c===chatEv&&location.hash==='#chat'));renderChips();$('tabChat').querySelector('.dot').hidden=!unread;renderDots()}
 function renderChat(){const box=$('msgs');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
