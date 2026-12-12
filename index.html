@@ -139,6 +139,15 @@ textarea{min-height:90px}
         <h3>Nieuwe groep starten</h3>
         <form class="grid" id="newG">
           <label>Naam van de groep<input id="ngName" maxlength="40" placeholder="Bijv. Vrijmibo De Vrienden" required></label>
+          <div class="two">
+            <label>Dag<select id="ngDay"><option value="1">Maandag</option><option value="2">Dinsdag</option><option value="3">Woensdag</option><option value="4">Donderdag</option><option value="5" selected>Vrijdag</option><option value="6">Zaterdag</option><option value="0">Zondag</option></select></label>
+            <label>Hoe vaak<select id="ngEvery"><option value="1">Elke week</option><option value="2">Om de week</option><option value="3">Elke 3 weken</option><option value="4">Elke 4 weken</option></select></label>
+          </div>
+          <div class="two">
+            <label>Begintijd<input id="ngTime" type="time" value="16:30"></label>
+            <label>Eerste borrel<input id="ngStart" type="date"><small>Bij om de week bepaalt dit welke weken.</small></label>
+          </div>
+          <label>Vaste locatie <small>(optioneel)</small><input id="ngLoc" maxlength="80" placeholder="Leeg = bij de host thuis"></label>
           <label>Jouw naam<input id="ngMe" maxlength="40" placeholder="Zoals anderen je kennen" required></label>
           <label>Jouw adres <small>(optioneel)</small><input id="ngAddr" maxlength="100" placeholder="Straat, huisnummer, plaats" autocomplete="street-address"><small>Alleen leden van de groep zien dit. Als jij host bent en er geen andere locatie is, staat dit bij de borrel.</small></label>
           <button class="btn">Groep aanmaken</button>
@@ -197,6 +206,7 @@ textarea{min-height:90px}
 
   <section id="v-instellingen" class="view">
     <h2>Instellingen</h2>
+    <p class="muted" style="margin-top:-6px">Deze planning geldt alleen voor deze groep.</p>
     <form class="grid" id="setF">
       <label>Naam van de groep<input id="sName" maxlength="40"></label>
       <div class="two">
@@ -293,17 +303,28 @@ function occurrences(n){
   while(a.getDay()!==+S.day)a=addDays(a,1);
   const t=parse(ymd(new Date()));let d=a;
   if(t>a){const k=Math.ceil(diff(a,t)/(7*N));d=addDays(a,k*7*N)}
-  const r=rota();
-  for(let i=0;i<n;i++){const idx=Math.round(diff(a,d)/(7*N));const key='r-'+ymd(d);const o=E[key]||{};
+  const idx0=Math.round(diff(a,d)/(7*N));
+  for(let i=0;i<n;i++){const key='r-'+ymd(d);const o=E[key]||{};
     out.push({key,kind:'r',date:ymd(d),time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Vrijmibo',
-      host:o.host||(r.length?r[idx%r.length].id:''),agenda:o.agenda||[],cx:!!o.cx});
+      fixedHost:o.host||'',host:'',agenda:o.agenda||[],cx:!!o.cx});
     d=addDays(d,7*N)}
+  // Hostrooster: vaste volgorde; wie zich afmeldt wordt overgeslagen en is de volgende keer als eerste aan de beurt.
+  // Een vrijwilliger (fixedHost) host extra en verliest zijn gewone beurt niet.
+  const r=rota().map(m=>m.id);
+  if(r.length){const k=idx0%r.length;const q=r.slice(k).concat(r.slice(0,k));
+    for(const ev of out){if(ev.cx)continue;const f=ev.fixedHost;
+      if(f&&M[f]&&!isOut(ev.key,f)){ev.host=f;ev.vol=true;continue}
+      if(f&&M[f])ev.instead=f;
+      const i=q.findIndex(id=>!isOut(ev.key,id));if(i<0)continue;
+      if(i>0&&!ev.instead)ev.instead=q[0];
+      ev.host=q[i];q.push(q.splice(i,1)[0])}}
   return out}
 function upcoming(){
   const today=ymd(new Date());const list=occurrences(10);const last=list[list.length-1].date;
-  for(const[key,o]of Object.entries(E)){if(o.kind==='x'&&o.date>=today&&o.date<=last)list.push({key,kind:'x',date:o.date,time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Extra borrel',host:o.host||'',agenda:o.agenda||[],cx:!!o.cx})}
+  for(const[key,o]of Object.entries(E)){if(o.kind==='x'&&o.date>=today&&o.date<=last){const h=o.host&&M[o.host]&&!isOut(key,o.host)?o.host:'';list.push({key,kind:'x',date:o.date,time:o.time||S.time,loc:o.loc||S.loc,title:o.title||'Extra borrel',fixedHost:o.host||'',host:h,vol:!!h,instead:o.host&&!h&&M[o.host]?o.host:'',agenda:o.agenda||[],cx:!!o.cx})}}
   for(const ev of list){if(!ev.loc&&ev.host&&M[ev.host]?.addr){ev.loc=M[ev.host].addr;ev.atHost=true}}
   return list.sort((x,y)=>x.date.localeCompare(y.date)||String(x.time).localeCompare(String(y.time)))}
+const hostTxt=ev=>(ev.host?nm(ev.host):'nog niemand')+(ev.instead&&ev.host?' (in plaats van '+nm(ev.instead)+')':'');
 const mapLink=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const locHtml=ev=>ev.loc?(ev.atHost?'bij '+esc(nm(ev.host))+', ':'')+esc(ev.loc):'';
 const isOut=(k,m)=>A.has(k+'__'+m);
@@ -322,7 +343,7 @@ function icsText(ev){const s=evStart(ev),e=new Date(s.getTime()+3*36e5);
     'DESCRIPTION:'+t('Host: '+(ev.host?nm(ev.host):'nog niemand')+(ev.agenda.length?'\n'+ev.agenda.join('\n'):'')),
     'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:'+t(ev.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
 let calEv=null;
-function openCal(key,why){const ev=upcoming().find(x=>x.key===key);if(!ev)return;calEv=ev;
+function openCal(key,why){const ev=upcoming().find(x=>x.key===key);if(!ev)return;calEv=ev;$('calT').textContent='In je agenda zetten?';
   $('calInfo').textContent=(why?why+' ':'')+longDate(parse(ev.date))+', '+ev.time+' uur'+(ev.loc?' · '+ev.loc:'');
   const and=IS_APK&&window.VrijmiboAndroid;
   $('calBtns').innerHTML=(and?'<button class="btn big" data-cal="android">Zet in mijn agenda</button>':'<button class="btn big" data-cal="ics">Apple-agenda of Outlook</button>')+
@@ -347,6 +368,13 @@ async function copyInvite(){const u=inviteUrl();try{await navigator.clipboard.wr
 function parseInvite(t){try{const u=new URL(String(t).trim(),location.href);const g=u.searchParams.get('g'),by=u.searchParams.get('by');
   if(g&&by&&/^[a-z0-9]{8,40}$/.test(g)&&/^[A-Za-z0-9]{6,64}$/.test(by))return{g,by,n:(u.searchParams.get('n')||'').slice(0,40)}}catch(e){}return null}
 
+let tellText='';
+async function shareText(t){if(navigator.share&&!IS_APK){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}location.href='https://wa.me/?text='+encodeURIComponent(t)}
+function hostGone(ev){const d=longDate(parse(ev.date));
+  tellText='Helaas kan ik '+d+' niet hosten. '+(ev.host?nm(ev.host)+' is nu de host volgens de Vrijmibo-app.':'Wie kan het overnemen? Tik in de app op "Ik wil deze keer hosten".');
+  $('calT').textContent='Laat het de groep weten';
+  $('calInfo').textContent=ev.host?'Je bent afgemeld. '+nm(ev.host)+' is nu automatisch de host. Jij bent de volgende keer weer als eerste aan de beurt.':'Je bent afgemeld. Er is nu nog geen host.';
+  $('calBtns').innerHTML='<button class="btn big" data-tell="1">Stuur bericht via WhatsApp</button>';$('calS').classList.add('on')}
 // ---- weergave ----
 function renderGSel(){const sel=$('gSel');const inApp=!!gid&&$('tabs').hidden===false;
   sel.hidden=!(inApp&&groups.length>1);
@@ -357,10 +385,13 @@ function renderNext(){
   const c=$('coaster'),act=$('actions');if(!ready())return;
   const ev=upcoming().find(e=>!e.cx);const d=parse(ev.date);const ppl=coming(ev);const out=isOut(ev.key,uid);
   c.innerHTML=`<div class="k">${ev.date===ymd(new Date())?'Vandaag!':esc(ev.title)}</div><div class="d disp">${esc(longDate(d))}</div>
-   <div class="w">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div><div class="h">Host: ${esc(ev.host?nm(ev.host):'nog niemand')}</div>
+   <div class="w">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div><div class="h">Host: ${esc(hostTxt(ev))}</div>
    <div class="cnt">${ppl.length} van ${members().length} komen</div>`;
   act.innerHTML=`<div class="status ${out?'outs':'in'}">${out?'Je bent afgemeld':'Je bent aangemeld'}${ev.host===uid?' en jij bent de host':''}</div>
+   ${ev.host===uid&&ev.instead?`<div class="note" style="margin:0">Let op: jij bent nu host, omdat ${esc(nm(ev.instead))} niet kan.</div>`:''}
+   ${!ev.host?`<div class="note" style="margin:0">Er is nog geen host. Kun jij?</div>`:''}
    <button class="btn big ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Toch aanmelden':'Afmelden'}</button>
+   ${ev.host!==uid&&!out?`<button class="btn ghost" data-vol="${esc(ev.key)}">Ik wil deze keer hosten</button>`:''}${ev.host===uid&&ev.vol&&ev.fixedHost===uid?`<button class="btn ghost" data-unvol="${esc(ev.key)}">Toch niet extra hosten</button>`:''}
    <div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" data-ed="${esc(ev.key)}">Bewerken</button><button class="btn ghost" style="flex:1" data-calk="${esc(ev.key)}">In mijn agenda</button></div>
    ${ev.loc?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="${mapLink(ev.loc)}" target="_blank" rel="noopener">Route naar de borrel</a>`:''}`;
   $('ppl').innerHTML=members().map(m=>`<li class="${isOut(ev.key,m.id)?'x':ev.host===m.id?'host':''}">${esc(m.name)}${ev.host===m.id?' · host':''}${m.id===uid?' (jij)':''}</li>`).join('');
@@ -370,8 +401,8 @@ function renderAgenda(){if(!ready())return;
     return `<li class="row${ev.cx?' cx':''}"><div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div>
     <div><div class="t">${esc(ev.title)} ${ev.kind==='x'?'<span class="tag">extra</span>':''} ${ev.cx?'<span class="tag red">gaat niet door</span>':''}</div>
     <div class="small">${esc(ev.time)} uur${ev.loc?' · '+locHtml(ev):''}</div>
-    <div class="small muted">Host: ${esc(ev.host?nm(ev.host):'nog niemand')} · ${n} aangemeld${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
-    <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>`:''}<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button></div></li>`}).join('')}
+    <div class="small muted">Host: ${esc(hostTxt(ev))} · ${n} aangemeld${ev.agenda.length?' · '+ev.agenda.length+' agendapunt'+(ev.agenda.length>1?'en':''):''}</div></div>
+    <div class="r">${!ev.cx?`<button class="btn sm ${out?'':'out'}" data-tg="${esc(ev.key)}">${out?'Aanmelden':'Afmelden'}</button><button class="btn ghost sm" data-calk="${esc(ev.key)}">Agenda</button>${ev.host!==uid&&!out?`<button class="btn ghost sm" data-vol="${esc(ev.key)}">Ik host</button>`:''}`:''}<button class="btn ghost sm" data-ed="${esc(ev.key)}">Bewerken</button></div></li>`}).join('')}
 function renderGroup(){if(!loaded.m||!G)return;const ms=members(),r=rota(),adm=isAdmin();
   $('grpH').textContent=S.name||'Groep';
   $('grpInfo').textContent=adm?'Jij bent de beheerder. Je ziet via wie iedereen binnenkwam, je kunt de hostvolgorde aanpassen en mensen verwijderen.':'De host rouleert in deze volgorde. Iedereen mag nieuwe mensen uitnodigen.';
@@ -401,7 +432,7 @@ function openGroup(id){closeGroup();gid=id;ls.set('vrijmibo.cur',id);
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/events'),q=>{E={};q.docs.forEach(d=>E[d.id]=d.data());done('e')},fail));
   unsub.push(F.onSnapshot(F.collection(fs,'vgroups/'+id+'/absences'),q=>{A=new Set(q.docs.map(d=>d.id));done('a')},fail));
   route()}
-function startScreen(){show('start');$('backApp').hidden=!groups.length}
+function startScreen(){show('start');if(!$('ngStart').value)$('ngStart').value=ymd(new Date());$('backApp').hidden=!groups.length}
 
 async function showJoin(inv){
   if(groups.some(g=>g.id===inv.g)){openGroup(inv.g);toast('Je zit al in deze groep');return}
@@ -415,7 +446,7 @@ $('toStart').addEventListener('click',()=>startScreen());
 $('backApp').addEventListener('click',()=>openGroup(ls.get('vrijmibo.cur')||groups[0].id));
 $('newG').addEventListener('submit',async e=>{e.preventDefault();const name=$('ngName').value.trim(),me=$('ngMe').value.trim();if(!name||!me||!uid)return;
   const id=rid(20);const b=e.submitter;if(b)b.disabled=true;
-  const ok=await w(async()=>{await F.setDoc(F.doc(fs,'vgroups/'+id),{...DEF,name,start:ymd(new Date()),adminUid:uid,created:F.serverTimestamp()});
+  const ok=await w(async()=>{await F.setDoc(F.doc(fs,'vgroups/'+id),{...DEF,name,day:+$('ngDay').value,every:+$('ngEvery').value,time:$('ngTime').value||'16:30',start:$('ngStart').value||ymd(new Date()),loc:$('ngLoc').value.trim(),adminUid:uid,created:F.serverTimestamp()});
     await F.setDoc(F.doc(fs,'vgroups/'+id+'/members/'+uid),{name:me,addr:$('ngAddr').value.trim(),invitedBy:null,order:Date.now(),active:true,joined:F.serverTimestamp()})});
   if(b)b.disabled=false;
   if(ok){rememberGroup(id,name);$('newG').reset();openGroup(id);location.hash='#groep';toast('Groep aangemaakt. Nodig nu mensen uit!');setTimeout(openInvite,700)}});
@@ -429,7 +460,14 @@ $('leave').addEventListener('click',async e=>{const b=e.currentTarget;if(b.datas
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
   if(ds.tg){const k=ds.tg;const ref=gp('absences/'+k+'__'+uid);b.disabled=true;
-    if(isOut(k,uid)){if(await w(()=>F.deleteDoc(ref)))openCal(k,'Je bent aangemeld!')}else await w(()=>F.setDoc(ref,{ev:k,m:uid}));b.disabled=false}
+    if(isOut(k,uid)){if(await w(()=>F.deleteDoc(ref)))openCal(k,'Je bent aangemeld!')}
+    else{const before=upcoming().find(x=>x.key===k);const wasHost=before&&before.host===uid;
+      if(await w(()=>F.setDoc(ref,{ev:k,m:uid}))&&wasHost){if(before.fixedHost===uid)await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:before.kind,date:before.date,host:''}));
+        const after=upcoming().find(x=>x.key===k);hostGone(after||before)}}
+    b.disabled=false}
+  else if(ds.vol||ds.unvol){const k=ds.vol||ds.unvol;const ev=upcoming().find(x=>x.key===k);if(!ev)return;
+    if(await w(()=>F.setDoc(gp('events/'+k),{...(E[k]||{}),kind:ev.kind,date:ev.date,host:ds.vol?uid:''})))toast(ds.vol?'Top, jij bent de host!':'Je bent geen extra host meer')}
+  else if(ds.tell){shareText(tellText)}
   else if(ds.calk)openCal(ds.calk);
   else if(ds.cal)addCal(ds.cal);
   else if(ds.invite)openInvite();
@@ -453,8 +491,8 @@ function openEv(key){editKey=key;const ev=key?upcoming().find(x=>x.key===key):nu
   $('shT').textContent=ev?'Borrel bewerken':'Extra borrel';
   $('eTitle').value=ev?ev.title:'Extra borrel';$('eDate').value=ev?ev.date:ymd(new Date());$('eDate').disabled=!!(ev&&ev.kind==='r');
   $('eTime').value=ev?ev.time:S.time;$('eLoc').value=ev?(ev.atHost?'':ev.loc):S.loc;
-  $('eHost').innerHTML='<option value="">Nog niemand</option>'+members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-  $('eHost').value=ev?ev.host:uid;$('eAg').value=ev?ev.agenda.join('\n'):'';$('eCx').checked=!!(ev&&ev.cx);
+  $('eHost').innerHTML='<option value="">Automatisch volgens rooster</option>'+members().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  $('eHost').value=ev?ev.fixedHost:'';$('eAg').value=ev?ev.agenda.join('\n'):'';$('eCx').checked=!!(ev&&ev.cx);
   $('eDel').hidden=!(ev&&ev.kind==='x');$('sheet').classList.add('on');$('eTitle').focus()}
 const closeAll=()=>['sheet','invS','calS'].forEach(i=>$(i).classList.remove('on'));
 for(const[s,x]of[['sheet','shX'],['invS','invX'],['calS','calX']]){$(x).addEventListener('click',()=>$(s).classList.remove('on'));$(s).addEventListener('click',e=>{if(e.target.id===s)$(s).classList.remove('on')})}
