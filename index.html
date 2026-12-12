@@ -622,10 +622,15 @@ function renderChat(){const box=$('msgs');const atEnd=box.scrollHeight-box.scrol
   if(location.hash==='#chat')seenChat();else renderChatDot();if(ready()&&location.hash!=='#chat'){renderNext();renderAgenda()}}
 
 // ---- updates ----
+window.__updProg=p=>{const u=$('upd');if(!u)return;const t=u.querySelector('span'),b=u.querySelector('button');
+  if(p<0){t.textContent='Downloaden lukte niet. Controleer je internet.';b.disabled=false;b.textContent='Opnieuw'}
+  else if(p<100)t.textContent='Downloaden… '+p+'%';
+  else{t.textContent='Bevestig de installatie in het scherm van Android.';b.disabled=false;b.textContent='Opnieuw'}};
 function showUpdate(text,label,fn){if($('upd'))return;const d=document.createElement('div');d.className='upd';d.id='upd';d.innerHTML=`<span>${esc(text)}</span><button class="btn sm">${esc(label)}</button>`;
   d.querySelector('button').onclick=fn;const m=document.querySelector('main.wrap')||document.body;m.insertBefore(d,m.firstChild);scrollTo(0,0)}
 function checkShell(){try{const v=window.VrijmiboAndroid&&window.VrijmiboAndroid.version?+window.VrijmiboAndroid.version():0;
-  if(v&&CFG.apkVersion&&v<CFG.apkVersion&&CFG.apkUrl)showUpdate('Nieuwe versie beschikbaar','Updaten',()=>{location.href=CFG.apkUrl})}catch(e){}}
+  if(v&&CFG.apkVersion&&v<CFG.apkVersion&&CFG.apkUrl)showUpdate('Nieuwe versie beschikbaar','Updaten',()=>{const b=window.VrijmiboAndroid;
+    if(b&&b.installUpdate){const u=$('upd');u.querySelector('button').disabled=true;u.querySelector('span').textContent='Downloaden…';b.installUpdate(CFG.apkUrl)}else location.href=CFG.apkUrl})}catch(e){}}
 // ---- weergave ----
 function renderGSel(){const inApp=!!gid&&$('tabs').hidden===false;
   $('gTitle').textContent=inApp&&G?(S.name||'Vrijmibo'):'Vrijmibo';$('gCar').hidden=!inApp;$('meBtn').hidden=!inApp;

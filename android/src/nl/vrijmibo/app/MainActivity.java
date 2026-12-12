@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String HOST = "mikevandenhoek-beep.github.io";
     static final String START = "https://" + HOST + "/vrijmibo/";
-    static final int SHELL_VERSION = 16;
+    static final int SHELL_VERSION = 17;
     static volatile boolean visible = false;
     WebView web;
 
@@ -101,6 +101,12 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { public void run() { doShare(text, target); }});
         }
 
+        /** Update binnen de app: APK downloaden en direct het Android-installatiescherm tonen. */
+        @JavascriptInterface
+        public void installUpdate(final String url) {
+            new Thread(new Runnable() { public void run() { doInstall(url); }}).start();
+        }
+
         @JavascriptInterface
         public void addToCalendar(String title, String location, String description, double begin, double end) {
             Intent i = new Intent(Intent.ACTION_INSERT)
@@ -113,6 +119,49 @@ public class MainActivity extends Activity {
             try { startActivity(i); } catch (Exception e) { }
         }
     }
+
+    void progress(final int pct) {
+        if (web == null) return;
+        web.post(new Runnable() { public void run() {
+            web.evaluateJavascript("window.__updProg&&window.__updProg(" + pct + ")", null);
+        }});
+    }
+
+    void doInstall(String url) {
+        android.content.pm.PackageInstaller.Session session = null;
+        try {
+            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            h.setInstanceFollowRedirects(true);
+            h.setConnectTimeout(20000); h.setReadTimeout(30000);
+            int code = h.getResponseCode();
+            if (code >= 400) throw new Exception("HTTP " + code);
+            long total = h.getContentLength();
+            android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+            android.content.pm.PackageInstaller.SessionParams params =
+                new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            int id = pi.createSession(params);
+            session = pi.openSession(id);
+            java.io.InputStream in = h.getInputStream();
+            java.io.OutputStream out = session.openWrite("vrijmibo.apk", 0, total > 0 ? total : -1);
+            byte[] buf = new byte[16384]; int n; long done = 0; int last = -1;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n); done += n;
+                int pct = total > 0 ? (int) (done * 100 / total) : 50;
+                if (pct != last) { last = pct; progress(Math.min(pct, 99)); }
+            }
+            session.fsync(out); out.close(); in.close();
+            Intent done2 = new Intent(this, InstallReceiver.class);
+            int flags = PendingIntent_FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE */ : 0);
+            android.app.PendingIntent p = android.app.PendingIntent.getBroadcast(this, id, done2, flags);
+            session.commit(p.getIntentSender());
+            session.close();
+            progress(100);
+        } catch (Exception e) {
+            try { if (session != null) session.abandon(); } catch (Exception e2) { }
+            progress(-1);
+        }
+    }
+    static final int PendingIntent_FLAG_UPDATE_CURRENT = 0x08000000;
 
     void doShare(String text, String target) {
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
