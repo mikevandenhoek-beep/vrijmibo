@@ -7,17 +7,20 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.CalendarContract;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import java.io.InputStream;
 
-/** Losse Vrijmibo-app: de webapp zit in de APK (assets/www) en draait in een WebView. */
+/**
+ * Vrijmibo-app: laadt de online versie, zodat iedereen automatisch de nieuwste versie heeft.
+ * Offline werkt de app via de service worker van de site.
+ */
 public class MainActivity extends Activity {
-    static final String HOST = "appassets.androidplatform.net";
-    static final String START = "https://" + HOST + "/www/index.html";
+    static final String HOST = "mikevandenhoek-beep.github.io";
+    static final String START = "https://" + HOST + "/vrijmibo/";
+    static final int SHELL_VERSION = 12;
     WebView web;
 
     @Override protected void onCreate(Bundle b) {
@@ -29,31 +32,37 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
+        web.addJavascriptInterface(new Bridge(), "VrijmiboAndroid");
         web.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                Uri u = r.getUrl();
-                if (!HOST.equals(u.getHost())) return null;
-                String path = u.getPath();
-                if (path == null || path.contains("..")) return null;
-                try {
-                    InputStream in = getAssets().open(path.substring(1));
-                    return new WebResourceResponse(mime(path), "utf-8", in);
-                } catch (Exception e) {
-                    return null;
-                }
-            }
             @SuppressWarnings("deprecation")
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 return external(Uri.parse(url));
             }
+            @SuppressWarnings("deprecation")
+            @Override public void onReceivedError(WebView v, int code, String desc, String url) {
+                if (url != null && url.startsWith(START)) offline(v);
+            }
         });
-        web.addJavascriptInterface(new Bridge(), "VrijmiboAndroid");
         setContentView(web);
-        if (b != null) web.restoreState(b); else web.loadUrl(START);
+        Intent in = getIntent();
+        Uri data = in != null ? in.getData() : null;
+        if (b != null) web.restoreState(b);
+        else if (data != null && HOST.equals(data.getHost()) && !String.valueOf(data.getPath()).endsWith(".apk")) web.loadUrl(data.toString());
+        else web.loadUrl(START);
     }
 
-    /** Vanuit de webapp: zet een borrel in de agenda-app van de telefoon. */
+    void offline(WebView v) {
+        v.loadData("<html><body style='font-family:sans-serif;padding:32px;background:#fffaf0;color:#2a1a0e'>"
+            + "<h2>Geen verbinding</h2><p>Vrijmibo heeft internet nodig. Controleer je verbinding.</p>"
+            + "<p><a href='" + START + "' style='font-weight:bold;color:#d93a26'>Opnieuw proberen</a></p></body></html>",
+            "text/html", "utf-8");
+    }
+
+    /** Vanuit de webapp: agenda en versiecontrole. */
     class Bridge {
+        @JavascriptInterface
+        public int version() { return SHELL_VERSION; }
+
         @JavascriptInterface
         public void addToCalendar(String title, String location, String description, double begin, double end) {
             Intent i = new Intent(Intent.ACTION_INSERT)
@@ -68,18 +77,17 @@ public class MainActivity extends Activity {
     }
 
     boolean external(Uri u) {
-        if (HOST.equals(u.getHost())) return false;
-        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        String p = u.getPath() == null ? "" : u.getPath();
+        if (HOST.equals(u.getHost()) && p.startsWith("/vrijmibo") && !p.endsWith(".apk")) return false;
+        Intent i = new Intent(Intent.ACTION_VIEW, u);
+        if (HOST.equals(u.getHost())) {
+            // Eigen site buiten de app (bijv. de APK-download): altijd in de browser openen, niet in deze app.
+            i.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+        }
+        try { startActivity(i); } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e2) { }
+        }
         return true;
-    }
-
-    static String mime(String p) {
-        if (p.endsWith(".html")) return "text/html";
-        if (p.endsWith(".js")) return "application/javascript";
-        if (p.endsWith(".css")) return "text/css";
-        if (p.endsWith(".woff2")) return "font/woff2";
-        if (p.endsWith(".png")) return "image/png";
-        return "application/octet-stream";
     }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }

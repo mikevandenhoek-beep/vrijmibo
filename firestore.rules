@@ -29,6 +29,13 @@ service cloud.firestore {
         allow update: if isAdmin(g) || (isMember(g)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['host','hostType','hostOk','decl']));
       }
+      match /chat/{id} {
+        allow read: if isMember(g);
+        allow create: if isMember(g) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','name','text','at'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+        allow delete: if isAdmin(g) || (isMember(g) && resource.data.uid == request.auth.uid);
+      }
       match /absences/{id} {
         allow read: if isMember(g);
         allow create, update: if isMember(g) && id.matches('.*__' + request.auth.uid);

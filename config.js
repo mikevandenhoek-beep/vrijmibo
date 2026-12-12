@@ -1,7 +1,9 @@
-// Openbare instellingen van de online versie. De groepscode staat hier bewust NIET in:
-// die komt alleen mee in de uitnodigingslink, zodat de familieplanning niet openbaar is.
+// Openbare instellingen van de online versie. De groepscodes staan hier bewust NIET in:
+// die komen alleen mee in uitnodigingslinks.
 window.VRIJMIBO_CONFIG = {
   siteUrl: "https://mikevandenhoek-beep.github.io/vrijmibo/",
+  apkVersion: 12,
+  apkUrl: "https://mikevandenhoek-beep.github.io/vrijmibo/Vrijmibo.apk",
   firebase: {
     apiKey: "AIzaSyBo3A3EZAh2emEMoq8AUgnMzbRDNqw1OHw",
     authDomain: "vrijmibo-9fd20.firebaseapp.com",

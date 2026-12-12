@@ -1,5 +1,5 @@
 // Vrijmibo service worker: app-bestanden offline beschikbaar, altijd eerst de nieuwste proberen.
-const C = 'vrijmibo-v9';
+const C = 'vrijmibo-v10';
 const FILES = ['./', './index.html', './config.js', './firebase.js', './qrcode.js', './manifest.webmanifest', './icon-192.png',
   './fonts/lilita-one-latin-400-normal.woff2', './fonts/nunito-latin-400-normal.woff2', './fonts/nunito-latin-600-normal.woff2', './fonts/nunito-latin-800-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
