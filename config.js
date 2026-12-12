@@ -3,7 +3,7 @@
 window.VRIJMIBO_CONFIG = {
   siteUrl: "https://mikevandenhoek-beep.github.io/vrijmibo/",
   apkVersion: 15,
-  apkUrl: "https://mikevandenhoek-beep.github.io/vrijmibo/Vrijmibo.apk",
+  apkUrl: "https://github.com/mikevandenhoek-beep/vrijmibo/raw/main/Vrijmibo.apk",
   firebase: {
     apiKey: "AIzaSyBo3A3EZAh2emEMoq8AUgnMzbRDNqw1OHw",
     authDomain: "vrijmibo-9fd20.firebaseapp.com",

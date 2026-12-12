@@ -132,7 +132,9 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_VIEW, u);
         if (HOST.equals(u.getHost())) {
             // Eigen site buiten de app (bijv. de APK-download): altijd in de browser openen, niet in deze app.
-            i.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+            for (String pkg : new String[]{"com.android.chrome", "com.sec.android.app.sbrowser"}) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage(pkg)); return true; } catch (Exception e) { }
+            }
         }
         try { startActivity(i); } catch (Exception e) {
             try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e2) { }
