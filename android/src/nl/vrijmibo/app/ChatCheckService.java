@@ -31,8 +31,8 @@ import org.json.JSONObject;
  */
 public class ChatCheckService extends JobService {
     static final int JOB_ID = 4711;
-    /** Elke 30 minuten (Android bundelt dit met andere apps en slaat het over in diepe slaap). */
-    static final long INTERVAL = 30 * 60 * 1000L;
+    /** Elk uur (Android bundelt dit met andere apps en slaat het over in diepe slaap). */
+    static final long INTERVAL = 60 * 60 * 1000L;
     static final String PREFS = "vrijmibo";
     static final String CHANNEL = "chat";
 

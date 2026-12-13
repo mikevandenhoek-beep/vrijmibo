@@ -742,6 +742,7 @@ function openGroup(id,resume){if(resume){unsub.forEach(f=>{try{f()}catch(e){}});
 // Batterij: geen live verbinding als de app niet in beeld is.
 let detached=false,detT=null;
 function detach(){if(!gid||detached)return;unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];detached=true}
+window.__bg=on=>{clearTimeout(detT);if(on)detach();else if(detached){detached=false;if(gid)openGroup(gid,true)}};
 document.addEventListener('visibilitychange',()=>{clearTimeout(detT);
   if(document.hidden){if(IS_APK)detach();else detT=setTimeout(detach,20000)}
   else if(detached){detached=false;if(gid)openGroup(gid,true)}});

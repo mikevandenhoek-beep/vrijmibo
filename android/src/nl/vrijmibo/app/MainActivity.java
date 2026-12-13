@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String HOST = "mikevandenhoek-beep.github.io";
     static final String START = "https://" + HOST + "/vrijmibo/";
-    static final int SHELL_VERSION = 17;
+    static final int SHELL_VERSION = 18;
     static volatile boolean visible = false;
     WebView web;
 
@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         visible = true;
-        if (web != null) { web.resumeTimers(); web.onResume(); }
+        if (web != null) { web.resumeTimers(); web.onResume(); web.evaluateJavascript("window.__bg&&window.__bg(false)", null); }
         // App open = alles gezien: meldingen (en daarmee de stip op het icoon) weghalen.
         try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancelAll(); } catch (Exception e) { }
     }
@@ -64,7 +64,13 @@ public class MainActivity extends Activity {
     @Override protected void onPause() {
         super.onPause(); visible = false;
         // Batterij: webpagina stilleggen als de app niet in beeld is.
-        if (web != null) { web.onPause(); web.pauseTimers(); }
+        // Eerst de live verbinding met de database verbreken, daarna de webpagina helemaal stilleggen.
+        if (web != null) {
+            final WebView w = web;
+            w.evaluateJavascript("window.__bg&&window.__bg(true)", new android.webkit.ValueCallback<String>() {
+                public void onReceiveValue(String v) { if (!visible) { w.onPause(); w.pauseTimers(); } }
+            });
+        }
     }
 
     void offline(WebView v) {
@@ -197,9 +203,14 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onDestroy() {
+        if (web != null) { web.destroy(); web = null; }
+        super.onDestroy();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); if (web != null) web.saveState(o); }
 
     @Override public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 }
